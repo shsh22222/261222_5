@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>リモブラスト</title>
+<meta name="claude:search" content="リモブラスト。スマホで遊べるドット絵の横スクロール・アクションシューティングゲーム。リモコン型ロボットのリモを操作し、走る・跳ぶ・撃つ・ダッシュ・壁キックで暴走家電のステージを攻略し、ボスを倒して武器を手に入れる。縦持ちでは画面がテレビ、操作部がリモコンの形になる。レトロな8ビット風のロックマン系 run and gun platformer game。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="暴走した家電をとめろ！ リモコンロボ「リモ」のドット絵アクションゲーム">
+<meta name="theme-color" content="#1a1626">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="リモブラスト">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Dela+Gothic+One&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-st="title">
+<div id="app">
+  <div id="tv">
+    <canvas id="cv" width="256" height="208" aria-label="ゲーム画面"></canvas>
+    <div id="scan"></div>
+    <div id="banner" aria-live="polite"></div>
+    <div id="toast" role="status"></div>
+    <div id="telop"></div>
+  </div>
+  <div id="pad" aria-label="操作ボタン">
+    <div id="top">
+      <button class="pw" id="power" aria-label="電源（一時停止）"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+      <div id="colors">
+        <button class="cb" style="--c:#2f8dff;--d:#1a55bd" aria-label="青ボタン"><b>青</b><i></i></button>
+        <button class="cb" style="--c:#e8223c;--d:#9b1030" aria-label="赤ボタン"><b>赤</b><i></i></button>
+        <button class="cb" style="--c:#1fae5b;--d:#0f7040" aria-label="緑ボタン"><b>緑</b><i></i></button>
+        <button class="cb" style="--c:#f6bd12;--d:#b3780a" aria-label="黄ボタン"><b>黄</b><i></i></button>
+      </div>
+    </div>
+    <div id="lcd"><span></span><span></span><span></span></div>
+    <div id="rocker"><span class="ar al"></span><span id="nub"></span><span class="ar arr"></span></div>
+    <div id="act">
+      <span class="ab" id="b-d" data-k="d">ダッシュ</span>
+      <span class="ab" id="b-s" data-k="s">ショット</span>
+      <span class="ab" id="b-j" data-k="j">ジャンプ</span>
+    </div>
+    <div id="brand">REMO</div>
+  </div>
+  <div id="keys">← → 移動　Z ジャンプ　X ショット　C ダッシュ　1〜4 武器　P ポーズ</div>
+</div>
+<main id="ui"></main>
+<noscript>このゲームには JavaScript が必要です。</noscript>
+<script src="js/gfx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/world.js"></script>
+<script src="js/player.js"></script>
+<script src="js/enemies.js"></script>
+<script src="js/bosses.js"></script>
+<script src="js/game.js"></script>
+<script src="js/input.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
