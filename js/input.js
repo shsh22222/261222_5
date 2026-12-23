@@ -32,13 +32,16 @@ function setupPad() {
   const refresh = () => {
     const p = {}, on = new Set(); let dir = 0;
     for (const t of Input.touches.values()) {
-      if (t.z === 'm') { const r = rk.getBoundingClientRect(), dx = t.x - t.cx; if (Math.abs(dx) > 38) t.cx = t.x - Math.sign(dx) * 38; dir = Math.abs(dx) < 5 ? (t.dir || 0) : Math.sign(dx); t.dir = dir; nub.style.transform = `translateX(${clamp(dx, -34, 34)}px)`; }
-      else if (t.z === 'a') { let best = null, bd = 1e9; for (const b of btns) { const r = b.getBoundingClientRect(), d = Math.hypot(t.x - (r.left + r.width / 2), t.y - (r.top + r.height / 2)) / (r.width / 2); if (d < 1.22) on.add(b.dataset.k); if (d < bd) { bd = d; best = b; } } if (best && bd < 1.75) on.add(best.dataset.k); }
+      if (t.z === 'm') { const r = rk.getBoundingClientRect(), dx = t.x - t.cx; if (Math.abs(dx) > 28) t.cx = t.x - Math.sign(dx) * 28; /* 基準が指を追うので 少しもどすだけで反転 */ dir = Math.abs(dx) < 5 ? (t.dir || 0) : Math.sign(dx); t.dir = dir; nub.style.transform = `translateX(${clamp(dx, -28, 28)}px)`; }
+      else if (t.z === 'a') { // ふちからの距離で判定。いちばん近い1つ + すき間に置いた指は両方
+        const q = btns.map(b => { const r = b.getBoundingClientRect(); return { k: b.dataset.k, d: Math.hypot(t.x - (r.left + r.width / 2), t.y - (r.top + r.height / 2)) - r.width / 2 }; }).sort((a, b) => a.d - b.d);
+        if (q[0].d < 36) { on.add(q[0].k); if (q[1].d < (q[0].k === 'd' || q[1].k === 'd' ? 6 : 13)) on.add(q[1].k); }
+      }
     }
     if (dir < 0) p.l = true; if (dir > 0) p.r = true; for (const k of on) { p[k] = true; if (!Input.pad[k]) { Input.tap[k] = true; Input.tap[k + '2'] = true; } } if (p.l) Input.tap.l = true; if (p.r) Input.tap.r = true; Input.pad = p;
     rk.classList.toggle('l', !!p.l); rk.classList.toggle('r', !!p.r); if (!dir) nub.style.transform = ''; for (const b of btns) b.classList.toggle('on', on.has(b.dataset.k));
   };
-  const zone = (x, y, el) => { if (el.closest('.cb,.pw')) return null; const a = pad.getBoundingClientRect(); const q = (x - a.left) / a.width; return (document.body.classList.contains('flip') ? q > .54 : q < .46) ? 'm' : 'a'; };
+  const zone = (x, y, el) => { if (el.closest('.cb,.pw')) return null; const r = rk.getBoundingClientRect(), a = act.getBoundingClientRect(), f = r.left > a.left, mid = f ? (a.right + r.left) / 2 : (r.right + a.left) / 2; return (f ? x > mid : x < mid) ? 'm' : 'a'; }; // 境目は すき間のまん中
   const start = (id, x, y, el) => { const z = zone(x, y, el); if (!z) return false; let cx = x; if (z === 'm') { const r = rk.getBoundingClientRect(), c = r.left + r.width / 2; cx = Math.abs(x - c) < r.width * .62 ? c : x; } Input.touches.set(id, { x, y, z, cx }); return true; };
   pad.addEventListener('touchstart', e => { Snd.init(); if (!Input.touch) { Input.touch = true; document.body.classList.remove('kb'); } let u = false; for (const t of e.changedTouches) u = start(t.identifier, t.clientX, t.clientY, t.target) || u; if (u) { e.preventDefault(); refresh(); skipTalk(); } }, { passive: false });
   pad.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) { const q = Input.touches.get(t.identifier); if (q) { q.x = t.clientX; q.y = t.clientY; } } refresh(); }, { passive: false });

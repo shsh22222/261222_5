@@ -4,7 +4,7 @@
    ============================================================ */
 const KEY = 'remoblast.v1';
 const FRESH = () => ({ clear: {}, wp: {}, screw: 0, up: {}, tapes: {}, best: {}, rank: {}, rate: {}, seen: 0, end: 0, rush: 0, skin: '', cm: 0, deep: { n: 0, r: 0 }, daily: null });
-const SAVE = Object.assign(FRESH(), { opt: { bgm: 7, se: 8, auto: true, diff: 'normal', vib: true, shake: true, crt: true, flip: false } });
+const SAVE = Object.assign(FRESH(), { opt: { bgm: 7, se: 8, auto: true, diff: 'normal', vib: true, shake: true, crt: true, flip: false, bsz: 0, bup: 0 } });
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { const o = Object.assign({}, SAVE.opt, s.opt); Object.assign(SAVE, s); SAVE.opt = o; if (!DIFF[o.diff]) o.diff = 'normal'; } } catch (e) { }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) { } };
 const UP = k => SAVE.up[k] || 0;
@@ -158,7 +158,7 @@ function frame(t) {
   if (G.st === 'title') renderTitle(); else if (G.L && (G.st === 'play' || G.st === 'pause')) render();
 }
 function layout() {
-  const tv = document.getElementById('tv'), app = document.getElementById('app'), w = innerWidth, h = innerHeight, play = G.st === 'play' || G.st === 'pause' || G.st === 'result'; const port = h > w * 1.05, touch = Input.touch; document.body.classList.toggle('port', port); document.body.classList.toggle('land', !port); document.body.classList.toggle('touch', touch);
+  const tv = document.getElementById('tv'), app = document.getElementById('app'), w = innerWidth, h = innerHeight, play = G.st === 'play' || G.st === 'pause' || G.st === 'result'; const port = h > w * 1.05, touch = Input.touch; document.body.classList.toggle('port', port); document.body.classList.toggle('land', !port); document.body.classList.toggle('touch', touch); document.body.classList.toggle('tc', touch);
   const cs = getComputedStyle(app), ix = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), iy = parseFloat(cs.paddingTop); let bw = w, bh = h;
   if (play && port && touch) { bw = w - ix; const r = tv.getBoundingClientRect(); const maxH = Math.max(150, h - iy - 312); G.VW = 256; G.VH = clamp(Math.round(256 * maxH / bw), 208, 272); const k = Math.min(bw / G.VW, maxH / G.VH); if (bw / k > 256) G.VW = Math.min(400, Math.round(bw / k)); bh = Math.round(G.VH * k); bw = Math.round(G.VW * k); }
   else if (play) { G.VH = 208; G.VW = clamp(Math.round(208 * w / h), 256, 448); const k = Math.min(w / G.VW, h / G.VH); bw = Math.floor(G.VW * k); bh = Math.floor(G.VH * k); }
