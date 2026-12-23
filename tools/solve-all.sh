@@ -1,3 +1,6 @@
 #!/bin/sh
-# 6ステージを並列に探索する (要: python3 -m http.server 8123)
-cd "$(dirname "$0")/.." && for i in 0 1 2 3 4 5; do node tools/solve.js $i & done; wait
+# 全ステージを探索する (要: python3 -m http.server 8123)。CPUの数だけ同時に動かす
+# 風・電気・電波塔は探索量が多いので 区画ごとに分け、重いものから始める
+cd "$(dirname "$0")/.." || exit 1
+printf '%s\n' 5@4 3@5+0 3@5+240 3@5+480 3@5+720 5@6 5@5 4@3 3@4 4@5 5@1 1 2 0 4@0,4@1,4@2 4@4,4@6,4@7,4@8,4@9 3@0,3@1,3@2,3@3 3@6,3@7,3@8 5@0,5@2,5@3,5@7,5@8 |
+  xargs -P "$(nproc)" -I{} node tools/solve.js {}

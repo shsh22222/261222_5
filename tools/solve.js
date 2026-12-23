@@ -1,20 +1,24 @@
 // 全ステージが「実際の操作と物理」でクリア可能かを探索で確かめる
 // 使い方: python3 -m http.server 8123 を起動してから node tools/solve.js [ステージ番号]
+//         1区画だけなら ステージ@区画 (例 node tools/solve.js 5@4)。+時刻 で入る瞬間を1つにしぼる (例 3@5+120)
+//         深夜放送は d種:枠 (例 node tools/solve.js d7:5,d7:6)
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(), pg = await b.newPage({ viewport: { width: 900, height: 416 } }); pg.on('pageerror', e => console.log('ERR', e.message));
   await pg.goto('http://localhost:8123/index.html'); await pg.waitForTimeout(400); let ng = 0;
-  for (const i of process.argv[2] ? process.argv[2].split(',').map(Number) : [0, 1, 2, 3, 4, 5]) {
+  for (const i of process.argv[2] ? process.argv[2].split(',').map(v => /[d@]/.test(v) ? v : +v) : [0, 1, 2, 3, 4, 5]) {
     const r = await pg.evaluate(i => {
-      SAVE.up = {}; SAVE.tapes = {}; startLevel(i); G.st = 'solve'; G.sim = true; G.en = []; const L = G.L, out = [];
+      let only = -1, at = null; if (typeof i === 'string' && i.includes('@')) { const [a, k, t] = i.split(/[@+]/).map(Number); i = a; only = k; if (t >= 0) at = [t]; }
+      SAVE.up = {}; SAVE.tapes = {}; if (typeof i === 'string') { const [s, n] = i.slice(1).split(':').map(Number); startLevel(0); G.run.deep = { seed: s, n, perks: {}, used: [], bo: 0 }; loadLevel(deepDef(G.run.deep)); G.run.deep = null; } else startLevel(i); G.st = 'solve'; G.sim = true; G.en = []; const L = G.L, out = [];
       for (let k = 0; k < L.grid.length; k++) if (L.grid[k] === 'I' || L.grid[k] === '*') L.grid[k] = '.';
-      const mv = G.pl.slice(), setP = T => { G.T = T; for (const p of mv) { if (p.k === 'M') p.x = p.bx + Math.sin((T + p.ph) * .021) * 44; if (p.k === 'N') p.y = p.by + Math.sin((T + p.ph) * .019) * 48; p.dx = p.dy = 0; } };
+      const mv = G.pl.slice(), setP = T => { G.T = T; for (const p of mv) { if (p.k !== 'F') platAt(p, T); p.dx = p.dy = 0; } };
       const clone = p => { const q = Object.assign(Object.create(Player.prototype), p); return q; };
       const A = [{ r: 1 }, { r: 1, j: 1 }, { r: 1, d: 1 }, { r: 1, j: 1, d: 1 }, {}, { l: 1 }, { l: 1, j: 1 }, { j: 1 }, { l: 1, d: 1 }, { l: 1, j: 1, d: 1 }], N = 8;
       let starts = [{ p: clone(G.P), T: 0 }];
-      for (let si = 0; si < L.segs.length - 1; si++) {
+      if (only > 0) { const s = L.segs[only]; let ty = s.y + s.h - 3; const tx = s.x + 1; if (s.h > 13 ? !solid(tx, ty) || solid(tx, ty - 1) : true) { ty = s.y + 4; while (!solid(tx, ty)) ty++; } G.P.x = tx * 16; G.P.y = ty * 16 - 22; G.P.g = true; starts = (at || [0, 60, 120, 180]).map(T => ({ p: clone(G.P), T })); }
+      for (let si = Math.max(0, only); si < (only >= 0 ? only + 1 : L.segs.length - 1); si++) {
         const s = L.segs[si], x1 = (s.x + s.w) * 16, tapes = L.ents.filter(e => e.k === 'T' && e.seg === s).map(e => ({ x: e.tx * 16, y: e.ty * 16, w: 16, h: 16, ok: 0 }));
-        const dyn = s.rows.some(r => /[MN123JZ]/.test(r)); const seen = new Set(), q = []; for (const st of starts) q.push(st); const next = []; let n = 0;
+        const dyn = s.zap || s.rows.some(r => /[MNL123JZ]/.test(r)); const seen = new Set(), q = []; for (const st of starts) q.push(st); const next = []; let n = 0;
         while (q.length && n < 260000) {
           // 浅い順(幅優先)
           const st = q[n++ - 0] || null; if (!st) break; if (n - 1 >= q.length) break;
@@ -28,7 +32,7 @@ const { chromium } = require('playwright');
         }
         out.push({ seg: si, ok: next.length > 0, tapes: tapes.map(t => t.ok), n, t: next.length ? next[0].T : 0 }); if (!next.length) break; starts = next;
       }
-      G.sim = false; return { id: L.def.id, out, segs: L.segs.length - 1 };
+      G.sim = false; return { id: typeof i === 'string' ? i : L.def.id, out, segs: only >= 0 ? 1 : L.segs.length - 1 };
     }, i);
     const ok = r.out.length === r.segs && r.out.every(o => o.ok && o.tapes.every(Boolean)); if (!ok) ng++;
     console.log(`${ok ? 'OK' : 'NG'} ${r.id}  ` + r.out.map(o => `${o.seg}:${o.ok ? 'o' : 'X'}${o.tapes.length ? '[ビデオ ' + o.tapes.map(t => t ? 'o' : 'X').join('') + ']' : ''}(${o.n})`).join(' ') + `  最短 約${Math.round(r.out[r.out.length - 1].t / 60)}秒`);

@@ -75,7 +75,7 @@ const DRUM = { // k=キック s=スネア h=ハット
   shuffle: ['k.......k..k....', '....s.......s...', 'h..hh..hh..hh..h'], four: ['k...k...k...k...', '....s.......s...', '..h...h...h...hh']
 };
 const Snd = {
-  ac: null, vb: .7, vs: .8, cur: null, name: '', step: 0, next: 0, off: false,
+  ac: null, vb: .7, vs: .8, cur: null, name: '', step: 0, next: 0, off: false, bo: 0, boost(n) { this.bo = n; },
   init() {
     if (this.ac) { if (this.ac.state !== 'running') this.ac.resume().catch(() => { }); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -105,17 +105,18 @@ const Snd = {
     g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(b); b.connect(g); g.connect(out); s.start(t, Math.random() * .5); s.stop(t + d + .02);
   },
   tick() {
-    const ac = this.ac; if (!ac || this.off || !this.cur) return; const s = this.cur, st = 60 / s.bpm / 4;
+    const ac = this.ac; if (!ac || this.off || !this.cur) return; const s = this.cur, bo = this.bo && !s.once, st = 60 / (s.bpm * (bo ? 1.13 : 1)) / 4, up = bo ? 2 : 0; // ゴールデンタイムは 速く、2半音高く
     if (this.next < ac.currentTime - .3) this.next = ac.currentTime + .05;
     while (this.next < ac.currentTime + .14) {
       const i = this.step % s.steps, t = this.next, bar = Math.floor(i / 16) % s.cd.length, q = i % 16, c = s.cd[bar], o = this.mb;
       for (const [n, l] of s.ev[i] || []) {
-        this.tone({ sus: 1, vib: 1, dl: 1 }, hz(n), t, st * l * .92, .17, s.lead, 0, o);
-        let h = null; for (let k = n - 3; k > n - 11; k--) if (c.t.some(x => (k - x) % 12 === 0)) { h = k; break; } if (h && l > 1) this.tone({ sus: 1 }, hz(h), t, st * l * .85, .07, .5, 0, o);
+        this.tone({ sus: 1, vib: 1, dl: 1 }, hz(n + up), t, st * l * .92, .17, s.lead, 0, o);
+        let h = null; for (let k = n - 3; k > n - 11; k--) if (c.t.some(x => (k - x) % 12 === 0)) { h = k; break; } if (h && l > 1) this.tone({ sus: 1 }, hz(h + up), t, st * l * .85, .07, .5, 0, o);
       }
-      const b = BASS[s.bass][q]; if (b !== undefined) { const root = 36 + (c.r > 7 ? c.r - 12 : c.r); this.tone({ sus: 1 }, hz(root + b), t, st * (s.bass === 'soft' ? 7 : 1.7), .34, 'triangle', 0, o); this.tone({}, hz(root + b), t, st * 1.4, .045, .25, 0, o); }
-      if (s.drum || q % 2 === 0) this.tone({}, hz(60 + c.t[[0, 1, 2, 1][q % 4]] + (q % 8 > 3 ? 12 : 0)), t, st * 1.1, s.drum ? .035 : .06, s.drum ? .125 : 'triangle', 0, o);
+      const b = BASS[s.bass][q]; if (b !== undefined) { const root = 36 + up + (c.r > 7 ? c.r - 12 : c.r); this.tone({ sus: 1 }, hz(root + b), t, st * (s.bass === 'soft' ? 7 : 1.7), .34, 'triangle', 0, o); this.tone({}, hz(root + b), t, st * 1.4, .045, .25, 0, o); }
+      if (s.drum || q % 2 === 0) this.tone({}, hz(60 + up + c.t[[0, 1, 2, 1][q % 4]] + (q % 8 > 3 ? 12 : 0)), t, st * 1.1, s.drum ? .03 + .035 * (bo ? 1 : (G.rt || 0) / 100) : .06, s.drum ? .125 : 'triangle', 0, o);
       if (s.drum) { const d = DRUM[s.drum]; if (d[0][q] === 'k') { this.tone({}, 160, t, .13, .5, 'sine', 40, o); } if (d[1][q] === 's') { this.noise(t, .14, .24, 1900, .6, o); this.tone({}, 220, t, .07, .16, 'triangle', 120, o); } if (d[2][q] === 'h') this.noise(t, .035, .09, 8500, .8, o, 'highpass'); }
+      if (bo && q % 2 === 0) this.tone({ dl: 1 }, hz(84 + up + c.t[[0, 2, 1, 2, 0, 1, 2, 1][q >> 1]]), t, st * 1.6, .05, .5, 0, o);
       this.next += st; this.step++;
       if (s.once && this.step >= s.steps) { this.cur = null; this.name = ''; const d = this.done; if (d) setTimeout(d, 200); return; }
     }
@@ -166,6 +167,13 @@ const Snd = {
       case 'get': [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => T(f, .28, .15, .25, 0, i * .09)); break;
       case 'off': T(1400, .5, .3, 'sine', 40); N(.12, .3, 4000, .6); T(60, .3, .4, 'triangle', 30, .1); break;
       case 'on': T(50, .3, .3, 'triangle', 1600); N(.25, .1, 7000, .5, 'highpass', 0, .15); break;
+      case 'just': T(1760, .07, .2, .5, 2637); T(2637, .34, .16, 'sine', 1318, .05); N(.22, .16, 5200, .8, 'bandpass', 900); break;
+      case 'fan': [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => { T(f, .2, .2, .25, 0, i * .07); T(f / 2, .2, .12, .5, 0, i * .07); }); N(.5, .14, 7000, .5, 'highpass', 0, .5); break;
+      case 'rew': for (let i = 0; i < 6; i++) T(500 + i * 260, .05, .11, .25, 900 + i * 300, i * .055); N(.36, .12, 3600, 1.2, 'bandpass', 900); break;
+      case 'roar': T(90, .7, .4, 'triangle', 50); T(180, .6, .2, .125, 70); N(.7, .35, 500, .5, 'lowpass', 120); break;
+      case 'rumble': N(.4, .3, 160, .7, 'lowpass', 90); break;
+      case 'thunder': N(.9, .4, 420, .5, 'lowpass', 60); N(.12, .2, 5200, .6); break;
+      case 'beat': T(150, .1, .3, 'sine', 60); N(.05, .12, 2400, 1); break;
       case 'chan': N(.12, .22, 3500, .5); T(700, .05, .14, .5, 0, .1); break;
     }
   }

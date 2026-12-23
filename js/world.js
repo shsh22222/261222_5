@@ -3,7 +3,7 @@
    world.js  地形・背景・当たり判定・仕掛け
    ============================================================ */
 const TS = 16;
-const G = { st: 'title', T: 0, L: null, P: null, en: [], ps: [], es: [], fx: [], it: [], pl: [], traps: [], cam: { x: 0, y: 0, lx: 0 }, shake: 0, stop: 0, slow: 0, boss: null, bs: '', dark: 0, wind: 0, sim: false, VW: 256, VH: 208 };
+const G = { st: 'title', T: 0, L: null, P: null, en: [], ps: [], es: [], fx: [], it: [], pl: [], traps: [], cam: { x: 0, y: 0, lx: 0 }, shake: 0, stop: 0, slow: 0, boss: null, bs: '', dark: 0, wind: 0, sim: false, rt: 0, rtQ: 0, gold: 0, focus: 0, combo: 0, comboT: 0, rew: null, rise: null, iceF: 0, hist: [], zt: 0, vth: '', VW: 256, VH: 208 };
 const sfx = n => { if (!G.sim) Snd.sfx(n); };
 
 /* ---------- 色 ---------- */
@@ -44,12 +44,12 @@ const hitBox = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h &
 
 /* ---------- ステージ構築 ---------- */
 function buildLevel(def, opt = {}) {
-  const L = { def, th: def.id, ents: [], segs: [], shut: false, zc: 0 }; let x = 0;
-  const list = opt.arena ? [{ y: 0, m: ('#'.repeat(14) + '\n').repeat(12) + '#'.repeat(14) }, { y: 0, m: ARENA, arena: 1 }] : [...def.segs, { y: def.hall, m: HALL }, { y: def.hall, m: ARENA, arena: 1 }];
+  const L = { def, th: def.th || def.id, ents: [], segs: [], shut: false, zc: 0 }; let x = 0;
+  const list = opt.arena ? [{ y: 0, m: ('#'.repeat(14) + '\n').repeat(12) + '#'.repeat(14) }, { y: 0, m: ARENA, arena: 1 }] : def.deep ? def.segs : [...def.segs, { y: def.hall, m: HALL }, { y: def.hall, m: ARENA, arena: 1 }];
   let lo = 1e9, hi = -1e9;
-  for (const s of list) { const m = parseMap(s.m); L.segs.push({ x, y: s.y, w: m.w, h: m.h, rows: m.rows, dark: !!s.dark, arena: !!s.arena }); x += m.w; lo = Math.min(lo, s.y); hi = Math.max(hi, s.y + m.h); }
+  for (const s of list) { const m = parseMap(s.m); L.segs.push({ x, y: s.y, w: m.w, h: m.h, rows: m.rows, dark: !!s.dark, arena: !!s.arena, rise: s.rise, flash: s.flash, zap: s.zap }); x += m.w; lo = Math.min(lo, s.y); hi = Math.max(hi, s.y + m.h); }
   L.W = x + 12; L.r0 = lo - 10; L.H = hi + 6 - L.r0; L.grid = new Array(L.W * L.H).fill('#');
-  let tid = 0; const E = 'bpdkyRWtcgjAPC?oOhHeTFMNZJ!';
+  let tid = 0; const E = 'bpdkyRWtcgjAVqLPC?oOhHeTFMNZJ!@';
   for (const s of L.segs) {
     for (let c = 0; c < s.w; c++) {
       for (let r = 0; r < L.H; r++) {
@@ -62,8 +62,8 @@ function buildLevel(def, opt = {}) {
     }
   }
   function zoneNear(s, k, c) { for (const [dy, dx] of [[0, -1], [0, 1], [-1, 0]]) { const q = (s.rows[k + dy] || '')[c + dx]; if (q === 'u' || q === 'l' || q === 'r') return q; } return '.'; }
-  const a = L.segs.find(s => s.arena); L.A = { x0: (a.x + 1) * TS, x1: (a.x + a.w - 1) * TS, y: (a.y + 10) * TS, top: (a.y + 2) * TS, seg: a };
-  L.A.cx = (L.A.x0 + L.A.x1) / 2; L.chunks = []; return L;
+  L.ct = {}; L.chunks = []; const a = L.segs.find(s => s.arena); if (!a) { L.A = null; return L; } L.A = { x0: (a.x + 1) * TS, x1: (a.x + a.w - 1) * TS, y: (a.y + 10) * TS, top: (a.y + 2) * TS, seg: a };
+  L.A.cx = (L.A.x0 + L.A.x1) / 2; return L;
 }
 function segAt(x) { const t = x / TS; for (const s of G.L.segs) if (t < s.x + s.w) return s; return G.L.segs[G.L.segs.length - 1]; }
 
@@ -98,16 +98,16 @@ function drawTile(p, th, c, x, y, tx, ty) {
     for (let i = 0; i < 2; i++) { const a = x + i * 8; if (c === '^') p.poly([[a, y + 16], [a + 4, y + 2], [a + 8, y + 16]], '#8f96ae').poly([[a + 1, y + 16], [a + 4, y + 3], [a + 4, y + 16]], '#f4f6fc').r(a + 3, y + 2, 1, 3, '#ff6b5e'); else p.poly([[a, y], [a + 8, y], [a + 4, y + 14]], '#8f96ae'); }
   }
 }
-function chunk(i) {
-  const L = G.L; let c = L.chunks[i]; if (c) return c; c = mkCanvas(256, L.H * TS); const g = c.getContext('2d'), p = new Pen(g);
-  for (let r = 0; r < L.H; r++) for (let k = 0; k < 16; k++) { const tx = i * 16 + k; if (tx >= L.W) continue; const ch = L.grid[r * L.W + tx]; if (ch !== '.') drawTile(p, L.th, ch, k * TS, r * TS, tx, r + L.r0); }
-  return L.chunks[i] = c;
+function chunk(i, th = G.L.th) {
+  const L = G.L, store = th === L.th ? L.chunks : L.ct[th] = L.ct[th] || []; let c = store[i]; if (c) return c; c = mkCanvas(256, L.H * TS); const g = c.getContext('2d'), p = new Pen(g);
+  for (let r = 0; r < L.H; r++) for (let k = 0; k < 16; k++) { const tx = i * 16 + k; if (tx >= L.W) continue; const ch = L.grid[r * L.W + tx]; if (ch !== '.') drawTile(p, th, ch, k * TS, r * TS, tx, r + L.r0); }
+  return store[i] = c;
 }
-function drawWorld(g, cx, cy) {
+function drawWorld(g, cx, cy, vt = G.L.th) {
   const L = G.L, a = Math.max(0, Math.floor(cx / 256)), b = Math.min(Math.ceil(L.W / 16) - 1, Math.floor((cx + G.VW) / 256)), T = G.T;
-  for (let i = a; i <= b; i++) g.drawImage(chunk(i), i * 256 - cx, L.r0 * TS - cy);
+  for (let i = a; i <= b; i++) g.drawImage(chunk(i, vt), i * 256 - cx, L.r0 * TS - cy);
   // 動く地形
-  const p = new Pen(g), x0 = Math.floor(cx / TS), x1 = Math.floor((cx + G.VW) / TS), y0 = Math.floor(cy / TS), y1 = Math.floor((cy + G.VH) / TS), C = TH[L.th];
+  const p = new Pen(g), x0 = Math.floor(cx / TS), x1 = Math.floor((cx + G.VW) / TS), y0 = Math.floor(cy / TS), y1 = Math.floor((cy + G.VH) / TS), C = TH[vt];
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const c = tile(tx, ty); if (c === '.' || c === '#' || c === 'i') continue; const x = tx * TS - cx, y = ty * TS - cy;
     if (c === '<' || c === '>') { const o = (Math.floor(T / 3) % 8) * (c === '>' ? 1 : -1); p.r(x, y, 16, 16, '#3a3f58').r(x, y, 16, 7, '#1d2036'); g.save(); g.beginPath(); g.rect(x, y, 16, 7); g.clip(); for (let i = -1; i < 3; i++) { const a = x + i * 8 + (o + 8) % 8; if (c === '>') p.poly([[a, y + 1], [a + 3, y + 1], [a + 6, y + 3.5], [a + 3, y + 6], [a, y + 6], [a + 3, y + 3.5]], '#ffb02e'); else p.poly([[a + 6, y + 1], [a + 3, y + 1], [a, y + 3.5], [a + 3, y + 6], [a + 6, y + 6], [a + 3, y + 3.5]], '#ffb02e'); } g.restore(); p.r(x, y, 16, 1, '#cfd4e4').r(x, y + 7, 16, 1, '#8a8fa6').e(x + 8, y + 12, 3, 3, '#8a8fa6').r(x + 7, y + 11, 2, 2, INK); }

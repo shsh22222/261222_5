@@ -38,7 +38,7 @@ function setupPad() {
     if (dir < 0) p.l = true; if (dir > 0) p.r = true; for (const k of on) { p[k] = true; if (!Input.pad[k]) { Input.tap[k] = true; Input.tap[k + '2'] = true; } } if (p.l) Input.tap.l = true; if (p.r) Input.tap.r = true; Input.pad = p;
     rk.classList.toggle('l', !!p.l); rk.classList.toggle('r', !!p.r); if (!dir) nub.style.transform = ''; for (const b of btns) b.classList.toggle('on', on.has(b.dataset.k));
   };
-  const zone = (x, y, el) => { if (el.closest('.cb,.pw')) return null; const a = pad.getBoundingClientRect(); return x < a.left + a.width * .46 ? 'm' : 'a'; };
+  const zone = (x, y, el) => { if (el.closest('.cb,.pw')) return null; const a = pad.getBoundingClientRect(); const q = (x - a.left) / a.width; return (document.body.classList.contains('flip') ? q > .54 : q < .46) ? 'm' : 'a'; };
   const start = (id, x, y, el) => { const z = zone(x, y, el); if (!z) return false; let cx = x; if (z === 'm') { const r = rk.getBoundingClientRect(), c = r.left + r.width / 2; cx = Math.abs(x - c) < r.width * .62 ? c : x; } Input.touches.set(id, { x, y, z, cx }); return true; };
   pad.addEventListener('touchstart', e => { Snd.init(); if (!Input.touch) { Input.touch = true; document.body.classList.remove('kb'); } let u = false; for (const t of e.changedTouches) u = start(t.identifier, t.clientX, t.clientY, t.target) || u; if (u) { e.preventDefault(); refresh(); skipTalk(); } }, { passive: false });
   pad.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) { const q = Input.touches.get(t.identifier); if (q) { q.x = t.clientX; q.y = t.clientY; } } refresh(); }, { passive: false });
