@@ -33,16 +33,18 @@ function setupPad() {
     const p = {}, on = new Set(); let dir = 0;
     for (const t of Input.touches.values()) {
       if (t.z === 'm') { const r = rk.getBoundingClientRect(), dx = t.x - t.cx; if (Math.abs(dx) > 28) t.cx = t.x - Math.sign(dx) * 28; /* 基準が指を追うので 少しもどすだけで反転 */ dir = Math.abs(dx) < 5 ? (t.dir || 0) : Math.sign(dx); t.dir = dir; nub.style.transform = `translateX(${clamp(dx, -28, 28)}px)`; }
-      else if (t.z === 'a') { // ふちからの距離で判定。いちばん近い1つ + すき間に置いた指は両方
+      else if (t.z === 'a') { // ふちからの距離で判定。押している間は今のボタンを優先し、ショットとジャンプのちょうど中間だけ両方
         const q = btns.map(b => { const r = b.getBoundingClientRect(); return { k: b.dataset.k, d: Math.hypot(t.x - (r.left + r.width / 2), t.y - (r.top + r.height / 2)) - r.width / 2 }; }).sort((a, b) => a.d - b.d);
-        if (q[0].d < 36) { on.add(q[0].k); if (q[1].d < (q[0].k === 'd' || q[1].k === 'd' ? 6 : 13)) on.add(q[1].k); }
+        const o = k => q.find(b => b.k === k), h = t.k && o(t.k), b = h && h.d - q[0].d < 8 ? h : q[0]; t.k = b.d < 36 ? b.k : null; if (t.k) on.add(t.k);
+        if (Math.abs(o('s').d - o('j').d) < 9 && q[0].k !== 'd' && q[0].d < 30) { on.add('s'); on.add('j'); }
       }
     }
     if (dir < 0) p.l = true; if (dir > 0) p.r = true; for (const k of on) { p[k] = true; if (!Input.pad[k]) { Input.tap[k] = true; Input.tap[k + '2'] = true; } } if (p.l) Input.tap.l = true; if (p.r) Input.tap.r = true; Input.pad = p;
     rk.classList.toggle('l', !!p.l); rk.classList.toggle('r', !!p.r); if (!dir) nub.style.transform = ''; for (const b of btns) b.classList.toggle('on', on.has(b.dataset.k));
   };
   const zone = (x, y, el) => { if (el.closest('.cb,.pw')) return null; const r = rk.getBoundingClientRect(), a = act.getBoundingClientRect(), f = r.left > a.left, mid = f ? (a.right + r.left) / 2 : (r.right + a.left) / 2; return (f ? x > mid : x < mid) ? 'm' : 'a'; }; // 境目は すき間のまん中
-  const start = (id, x, y, el) => { const z = zone(x, y, el); if (!z) return false; let cx = x; if (z === 'm') { const r = rk.getBoundingClientRect(), c = r.left + r.width / 2; cx = Math.abs(x - c) < r.width * .62 ? c : x; } Input.touches.set(id, { x, y, z, cx }); return true; };
+  const start = (id, x, y, el) => { const z = zone(x, y, el); if (!z) return false; let cx = x; if (z === 'm') { const r = rk.getBoundingClientRect(), c = r.left + r.width / 2; cx = Math.abs(x - c) < r.width * .62 ? c : x; } if (z === 'm') { const n = performance.now(), d = Math.abs(x - cx) < 5 ? 0 : Math.sign(x - cx), L = Input.lastM; if (SAVE.opt.dbl && d && L && L.d === d && n - L.t < 280) { Input.tap.d = Input.tap.d2 = true; Input.lastM = null; } else Input.lastM = { d, t: n }; }
+    Input.touches.set(id, { x, y, z, cx }); return true; };
   pad.addEventListener('touchstart', e => { Snd.init(); if (!Input.touch) { Input.touch = true; document.body.classList.remove('kb'); } let u = false; for (const t of e.changedTouches) u = start(t.identifier, t.clientX, t.clientY, t.target) || u; if (u) { e.preventDefault(); refresh(); skipTalk(); } }, { passive: false });
   pad.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) { const q = Input.touches.get(t.identifier); if (q) { q.x = t.clientX; q.y = t.clientY; } } refresh(); }, { passive: false });
   const end = e => { const live = new Set([...e.touches].map(t => t.identifier)); for (const k of [...Input.touches.keys()]) if (k !== 'mouse' && !live.has(k)) Input.touches.delete(k); refresh(); };

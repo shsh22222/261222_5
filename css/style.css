@@ -28,13 +28,13 @@ body[data-st=play]:not(.touch) #keys,body[data-st=pause]:not(.touch) #keys{displ
 .cb.sel{transform:translateY(3px);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--c)}
 .cb:nth-child(4){color:#3c2600}
 /* 操作ボタンの寸法: --u=基準の1px(画面幅と設定の大きさで変わる) --lift=設定の高さ --base=下からの位置 */
-#pad,.pv{--bs:1;--lift:0px;--w:min(1.1px,100vw/390);--u:calc(var(--w)*var(--bs));--ah:calc(var(--u)*172);--gapx:8px;--base:min(calc(var(--sb) + max(30px,12%) + var(--lift)),calc(100% - var(--ah) - var(--tp)));--tp:70px}
+#pad,.pv{--bs:1;--lift:0px;--w:min(1.1px,100vw/390);--u:calc(var(--w)*var(--bs));--ah:calc(var(--u)*186);--gapx:8px;--base:min(calc(var(--sb) + max(30px,12%) + var(--lift)),calc(100% - var(--ah) - var(--tp)));--tp:70px}
 .mv{position:absolute;border-radius:60px;display:flex;align-items:center;justify-content:space-between;width:calc(var(--w)*135);height:96px;bottom:calc(var(--base) + var(--ah)/2 - 48px)}
 .ar{width:0;height:0;border:15px solid transparent;pointer-events:none}
 .al{border-right:19px solid #f4f2ea;border-left:0;margin-left:14px}.arr{border-left:19px solid #f4f2ea;border-right:0;margin-right:14px}
 .mv.l .al{border-right-color:#ffd24a}.mv.r .arr{border-left-color:#ffd24a}
 .nub{width:46px;height:46px;border-radius:50%;pointer-events:none}
-.ac{position:absolute;width:calc(var(--u)*180);height:var(--ah);bottom:var(--base)}
+.ac{position:absolute;width:calc(var(--u)*196);height:var(--ah);bottom:var(--base)}
 .ab{position:absolute;border-radius:50%;display:grid;place-items:center;pointer-events:none;color:#fff;text-align:center;line-height:1}
 #brand,#lcd{display:none}
 
@@ -49,10 +49,11 @@ body[data-st=play]:not(.touch) #keys,body[data-st=pause]:not(.touch) #keys{displ
 .port .ac{right:var(--gapx)}
 .port .ab{background:#37334a;box-shadow:0 5px 0 #17142a,inset 0 3px 0 rgba(255,255,255,.18);font-size:15px}
 .port .ab.on{transform:translateY(4px);box-shadow:0 1px 0 #17142a;filter:brightness(1.18)}
-[data-k=s]{width:calc(var(--u)*86);height:calc(var(--u)*86);left:0;bottom:calc(var(--u)*31)}
-[data-k=j]{width:calc(var(--u)*92);height:calc(var(--u)*92);right:0;bottom:0}
-[data-k=d]{width:calc(var(--u)*76);height:calc(var(--u)*76);left:calc(var(--u)*68);top:0;font-size:14px!important}
+[data-k=s]{width:calc(var(--u)*80);height:calc(var(--u)*80);left:0;bottom:calc(var(--u)*44)}
+[data-k=j]{width:calc(var(--u)*88);height:calc(var(--u)*88);right:0;bottom:0}
+[data-k=d]{width:calc(var(--u)*72);height:calc(var(--u)*72);left:calc(var(--u)*96);top:0;font-size:14px!important}
 .port [data-k=s]{background:var(--or);box-shadow:0 5px 0 #a8380f,inset 0 3px 0 rgba(255,255,255,.4)}
+.port [data-k=d]{background:#7a4fd0;box-shadow:0 5px 0 #47298a,inset 0 3px 0 rgba(255,255,255,.3)}
 .port [data-k=j]{background:#1f9e95;box-shadow:0 5px 0 #0d5f59,inset 0 3px 0 rgba(255,255,255,.35)}
 .port #brand{display:block;position:absolute;left:0;right:0;bottom:calc(var(--sb) + 8px);text-align:center;font:15px/1 var(--dela);letter-spacing:.18em;color:#a39d8c;text-shadow:0 1px 0 #fff;pointer-events:none}
 
@@ -70,12 +71,12 @@ body[data-st=play]:not(.touch) #keys,body[data-st=pause]:not(.touch) #keys{displ
 .land .ac{right:calc(var(--sr) + 12px)}
 .land .ab{background:rgba(26,22,38,.34);border:2px solid rgba(255,255,255,.45);font-size:14px;text-shadow:0 1px 2px #000}
 .land .ab.on{background:rgba(255,255,255,.45)}
-.land [data-k=s]{background:rgba(255,106,43,.5)}.land [data-k=j]{background:rgba(31,158,149,.5)}
+.land [data-k=s]{background:rgba(255,106,43,.5)}.land [data-k=d]{background:rgba(122,79,208,.55)}.land [data-k=j]{background:rgba(31,158,149,.5)}
 
 /* 左右の入れかえ */
 .flip.port .mv{left:auto;right:12px}.flip.port .ac{right:auto;left:var(--gapx)}
 .flip.land .mv{left:auto;right:calc(var(--sr) + 16px)}.flip.land .ac{right:auto;left:calc(var(--sl) + 12px)}
-.flip [data-k=j]{right:auto;left:0}.flip [data-k=s]{left:auto;right:0}.flip [data-k=d]{left:auto;right:calc(var(--u)*68)}
+.flip [data-k=j]{right:auto;left:0}.flip [data-k=s]{left:auto;right:0}.flip [data-k=d]{left:auto;right:calc(var(--u)*96)}
 /* 設定画面の見本 */
 .rg b{white-space:nowrap}
 .pv{display:none;position:relative;height:290px;margin:0 -18px;border-radius:14px;background:linear-gradient(180deg,#f3f0e6,#cfc9b9);overflow:hidden;--tp:10px}.port.tc .pv{display:block}

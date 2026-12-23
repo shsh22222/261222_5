@@ -4,7 +4,7 @@
    ============================================================ */
 const KEY = 'remoblast.v1';
 const FRESH = () => ({ clear: {}, wp: {}, screw: 0, up: {}, tapes: {}, best: {}, rank: {}, rate: {}, seen: 0, end: 0, rush: 0, skin: '', cm: 0, deep: { n: 0, r: 0 }, daily: null });
-const SAVE = Object.assign(FRESH(), { opt: { bgm: 7, se: 8, auto: true, diff: 'normal', vib: true, shake: true, crt: true, flip: false, bsz: 0, bup: 0 } });
+const SAVE = Object.assign(FRESH(), { opt: { bgm: 7, se: 8, auto: true, diff: 'normal', vib: true, shake: true, crt: true, flip: false, bsz: 0, bup: 0, dbl: false } });
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { const o = Object.assign({}, SAVE.opt, s.opt); Object.assign(SAVE, s); SAVE.opt = o; if (!DIFF[o.diff]) o.diff = 'normal'; } } catch (e) { }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) { } };
 const UP = k => SAVE.up[k] || 0;
