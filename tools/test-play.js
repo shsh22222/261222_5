@@ -1,5 +1,5 @@
 // 実際のタッチ操作とゲームの流れを確かめる (要: python3 -m http.server 8123)
-// node tools/test-play.js [touch|flow|last|wpn|new|deep]  … 省略するとすべて順に実行
+// node tools/test-play.js [touch|flow|last|wpn|new|course|deep]  … 省略するとすべて順に実行
 const { chromium } = require('playwright'); const part = process.argv[2] || 'all', on = p => part === 'all' || part === p; let ng = 0; const ck = (n, v, x = '') => { if (!v) ng++; console.log((v ? 'OK ' : 'NG ') + n, x); };
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), pg = await ctx.newPage(); pg.on('pageerror', e => { ng++; console.log('ERR', e.message); });
@@ -71,6 +71,21 @@ const { chromium } = require('playwright'); const part = process.argv[2] || 'all
     s = put(1, 4, 5, 10); go(60); const x0 = G.rise.p; go(60); o['なだれが追ってくる'] = G.rise.p > x0; const w0 = G.run.dmg; go(500); o['止まると なだれに のまれる'] = G.run.dmg > w0;
     s = put(5, 4, 5, 10); const th = new Set(); for (let i = 0; i < 960; i++) { step(); th.add(viewTheme()); G.P.x = (s.x + 5) * 16; G.P.hp = G.P.max; } o['ザッピング回廊で4つの世界が回る'] = ['ice', 'fire', 'wind', 'elec'].every(k => th.has(k));
     let ok = 1, seen = []; for (const i of [0, 1, 2, 3, 4]) { startLevel(i, { arena: 1 }); G.st = 'x'; G.wipe = null; G.god = 1; G.L.shut = true; const b = G.boss = new Boss(LEVELS[i].boss); b.hp = Math.floor(b.max / 2) - 1; G.bs = 'fight'; let guard = 0; for (let f = 0; f < 1600; f++) { step(); if (b.guard) { guard++; const h = b.hp; if (hurtBoss(b, 9, { k: 's2' }) !== 'block' || b.hp !== h) ok = 0; } G.P.x = clamp(G.P.x, G.L.A.x0, G.L.A.x1 - 12); } if (!b.mad || !guard || !Number.isFinite(b.x + b.y) || b.y + b.h > G.L.A.y + 1) { ok = 0; seen.push(b.id); } } o['5ボスとも半分で本気モード'] = !!ok; if (!ok) o['  対象 ' + seen] = false; return o;
+  }); for (const k in r) ck(k, r[k]);
+  }
+  if (on('course')) {
+  const r = await st(() => { // 新番組(6〜8ch)の規則・ごほうび・録画ゴースト
+    const o = {}, go = n => { for (let i = 0; i < n; i++) step(); }, put = (i, si, dx, row) => { startLevel(i); G.st = 'x'; G.wipe = null; G.god = 0; G.en = []; const s = G.L.segs[si]; G.P.x = (s.x + dx) * 16; G.P.y = (s.y + row) * 16 - 22; G.P.sx = G.P.x; G.P.sy = G.P.y; Input.poll = () => ({}); camera(true); go(3); return s; };
+    put(6, 1, 5, 10); const y0 = G.P.y; for (let k = 0; k < 6; k++) { Input.poll = () => ({ j: 1, jp: 1 }); go(1); Input.poll = () => ({ j: 1 }); go(12); } o['湯の中で 何度でも泳げる'] = y0 - G.P.y > 70 && !G.P.g;
+    put(6, 3, 3, 10); G.T = 90; const a = waterY(G.L.segs[3]); G.T = 270; o['湯が 増えたり減ったり'] = Math.abs(a - waterY(G.L.segs[3])) > 100;
+    let s = put(7, 0, 4, 10); const X = s.x + 18, w = s.x + 12; const c0 = [solid(X, 10), solid(w, 10)]; Input.poll = () => ({ j: 1, jp: 1 }); go(1); Input.poll = () => ({}); const c1 = [solid(X, 10), solid(w, 10)]; o['ジャンプで 紅白が入れかわる'] = c0.join() === 'true,false' && c1.join() === 'false,true';
+    go(60); G.P.x = X * 16; G.P.y = 10 * 16 - 8; G.P.vy = 0; G.P.g = true; G.P.co = 5; G.P.rw = 1; G.rw = 1; Input.poll = () => ({ j: 1, jp: 1 }); go(1); Input.poll = () => ({}); o['体が重なったブロックは かたまらない'] = G.rw === 0 && !solid(X, 10); go(80); o['重なったあとも 動ける'] = !G.P.dead && Number.isFinite(G.P.y);
+    s = put(8, 1, 4, 10); const e = spawnEnemy('b', G.P.cx + 90, G.P.y + 22, 0); go(20); const T0 = G.T, ex = e.x, rt = G.run.time; shoot('ray', G.P.cx + 60, G.P.y + 5, -4, 0, { w: 9, h: 9, l: 70 }); const q = G.es[0].x; go(60); o['止まると 時間も敵も弾も止まる'] = G.still && G.T === T0 && e.x === ex && G.es[0].x === q && G.run.time === rt + 60; Input.poll = () => ({ r: 1 }); go(5); o['動くと 時間が進む'] = !G.still && G.T > T0 && G.es.length && G.es[0].x < q;
+    let ok = true; SAVE.gift = {}; [[6, 'elec', 'dj'], [7, 'ice', 'multi'], [8, 'fire', 'just']].forEach(([i, k, gf]) => { startLevel(i, { arena: 1 }); G.st = 'x'; G.boss = new Boss(LEVELS[i].boss); G.bs = 'fight'; const h = G.boss.hp; hurtBoss(G.boss, 2, { k }); ok = ok && h - G.boss.hp === 7; const p0 = PK(gf); G.bs = 'won'; finish(); ok = ok && !p0 && PK(gf) === 1 && !!SAVE.clear[LEVELS[i].id]; }); o['3ボスの弱点と ごほうび'] = ok; showUI('shop'); document.querySelector('[data-g=dj]').click(); o['ごほうびは つけはずしできる'] = PK('dj') === 0 && PK('multi') === 1; SAVE.gift = {};
+    { startLevel(7, { arena: 1 }); G.st = 'x'; G.god = 0; const b = G.boss = new Boss('kou'); G.bs = 'fight'; G.L.shut = true; Input.poll = () => ({}); const run = m => { G.P.inv = 0; G.P.hp = G.P.max; b.ai = flagCall(b, G.L.A, 1, 40); go(5); const c = b.call.c; G.P.rw = G.rw = m ? c : 1 - c; go(40); return G.P.hp; }; o['旗あげ 色が合えば無傷、ちがえば くらう'] = run(1) === G.P.max && run(0) < G.P.max; }
+    { startLevel(0); G.st = 'x'; Input.poll = () => ({ r: 1 }); go(300); const n = G.run.tr.length; G.god = 0; ghostSave('sofa', true); startLevel(0); o['最速の動きが ゴーストになる'] = n > 150 && !!G.gh && G.gh.length === n; G.st = 'x'; go(60); render(); }
+    startRush(1); G.st = 'x'; G.run.time = 6000; const seen = []; for (let k = 0; k < 8; k++) { seen.push(G.L.def.id); G.bs = 'won'; if (k < 7) finish(); } finish(); o['拡大版ボスラッシュ 8連戦'] = seen.join() === 'ice,fire,wind,elec,yu,kou,vhs,tv' && cur === 'rush' && SAVE.rush8 > 0;
+    SAVE.clear = { sofa: 1 }; showUI('select'); const lk = [...document.querySelectorAll('.prog .pg')].slice(0, 9).map(x => x.classList.contains('lock') ? 0 : 1).join(''); SAVE.clear.fire = 1; showUI('select'); const l2 = [...document.querySelectorAll('.prog .pg')].slice(0, 9).map(x => x.classList.contains('lock') ? 0 : 1).join(''); o['新番組は 1体たおすと ならぶ'] = lk === '111110000' && l2 === '111110111'; return o;
   }); for (const k in r) ck(k, r[k]);
   }
   if (on('deep')) {

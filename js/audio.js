@@ -43,6 +43,21 @@ a5.6 e5.2 a5.2 b5.2 c6.4|b5.3 a5.3 e5.2 c5.4 e5.4|f5.6 c5.2 f5.2 g5.2 a5.4|g5.3 
 e6.6 c6.2 a5.4 c6.4|d6.3 c6.3 g5.2 e5.4 g5.4|a5.3 d6.3 f6.2 e6.4 d6.4|e6.6 b5.2 g#5.4 b5.4|
 a5.3 c6.3 f6.2 c6.4 a5.4|b5.3 d6.3 g6.2 d6.4 b5.4|e6.3 d6.3 c6.2 g5.4 c6.4|a5.2 b5.2 c6.2 e6.2 a6.8|
 f6.3 e6.3 d6.2 a5.4 d6.4|e6.3 d6.3 b5.2 g#5.4 b5.4|a5.10 r.2 a5.2 b5.2|c6.4 b5.4 g#5.4 e5.4` },
+  yu: { bpm: 112, bass: 'bounce', drum: 'shuffle', lead: .5, ch: 'F C Dm Am Bb F Gm C Bb C Am Dm Gm C F F', m: `
+c6.3 d6.1 c6.4 a5.4 g5.4|g5.3 a5.1 g5.4 e5.4 c5.4|d5.3 f5.1 a5.4 d6.4 c6.4|a5.8 r.4 c6.2 d6.2|
+f6.3 d6.1 d6.4 c6.4 a5.4|a5.3 c6.1 a5.4 f5.4 c5.4|d5.3 f5.1 g5.4 a5.4 g5.4|g5.10 r.6|
+d6.4 d6.2 f6.2 g6.4 f6.4|e6.4 c6.2 e6.2 g6.8|e6.3 d6.1 c6.4 a5.4 c6.4|d6.8 a5.4 r.4|
+g5.3 a5.1 bb5.4 d6.4 g6.4|f6.3 e6.1 d6.4 c6.4 e6.4|f6.6 c6.2 a5.4 c6.4|f5.8 r.8` },
+  kou: { bpm: 138, bass: 'pump', drum: 'four', lead: .25, ch: 'Am Am Dm Am F G Em Am Dm G C F Dm E Am E', m: `
+a5.4 a5.2 b5.2 c6.4 b5.2 a5.2|e6.6 c6.2 b5.4 a5.4|f6.4 e6.2 d6.2 c6.4 d6.4|e6.10 r.2 e6.2 f6.2|
+a6.4 f6.2 e6.2 c6.4 a5.4|b5.4 c6.2 b5.2 g5.4 b5.4|b5.3 c6.3 b5.2 g5.4 e5.4|a5.10 r.2 a5.2 c6.2|
+d6.3 f6.3 a6.2 f6.4 d6.4|d6.3 b5.3 g5.2 b5.4 d6.4|e6.3 g6.3 e6.2 c6.4 g5.4|a5.3 c6.3 f6.2 e6.4 c6.4|
+d6.4 c6.2 b5.2 a5.4 f5.4|e5.3 g#5.3 b5.2 e6.4 d6.4|c6.2 b5.2 a5.4 e5.2 a5.2 c6.4|b5.4 g#5.2 b5.2 e6.4 r.4` },
+  vhs: { bpm: 124, bass: 'funk', drum: 'four', lead: .125, ch: 'Bm G A F#m Bm G Em F# G A F#m Bm Em G F# F#', m: `
+b5.3 d6.3 f#6.2 e6.4 d6.4|b5.6 a5.2 b5.8|c#6.3 e6.3 a6.2 g6.4 e6.4|f#6.10 r.2 f#5.2 a5.2|
+b5.3 d6.3 f#6.2 b6.4 a6.4|g6.6 f#6.2 d6.4 b5.4|g5.3 b5.3 e6.2 d6.4 b5.4|c#6.10 r.6|
+g6.4 f#6.2 d6.2 b5.4 d6.4|a6.4 g6.2 e6.2 c#6.4 e6.4|f#6.3 e6.3 c#6.2 a5.4 c#6.4|d6.8 b5.4 f#5.4|
+g5.3 b5.3 e6.2 g6.4 e6.4|d6.3 b5.3 g5.2 b5.4 d6.4|c#6.4 a#5.2 c#6.2 f#6.8|e6.4 c#6.4 a#5.4 r.4` },
   boss: { bpm: 172, bass: 'drive', drum: 'fast', lead: .125, ch: 'Em Em F Em Em G F B', m: `
 e5.2 e5.1 e5.1 r.2 g5.2 e5.2 r.2 bb5.2 a5.2|g5.2 e5.2 r.2 d5.2 e5.8|f5.2 f5.1 f5.1 r.2 a5.2 c6.2 r.2 a5.2 f5.2|e5.2 g5.2 b5.2 g5.2 e5.8|
 e5.2 e5.1 e5.1 r.2 g5.2 e5.2 r.2 bb5.2 a5.2|b5.3 d6.3 g6.2 f#6.4 d6.4|c6.3 a5.3 f5.2 a5.4 c6.4|b5.4 d#6.4 f#6.4 b5.4` },
@@ -89,6 +104,7 @@ const Snd = {
       if (ac.state !== 'running') ac.resume().catch(() => { });
     } catch (e) { this.ac = null; }
   },
+  hush(on) { if (this.ac) this.mb.gain.setTargetAtTime(this.vb * this.vb * .95 * (on ? .22 : 1), this.ac.currentTime, .05); }, // 一時停止の間は 音楽が遠くなる
   vol() { if (!this.ac) return; this.mb.gain.value = this.vb * this.vb * .95; this.ms.gain.value = this.vs * this.vs * 2.1; },
   play(n, done) { if (!this.ac) { this.want = [n, done]; return; } if (n === this.name && !done) return; this.name = n; this.cur = n ? parseSong(SONGS[n]) : null; this.step = 0; this.next = this.ac.currentTime + .06; this.done = done; },
   stop() { this.name = ''; this.cur = null; this.want = null; },
@@ -126,6 +142,11 @@ const Snd = {
     const ac = this.ac; if (!ac || this.off || ac.state !== 'running') return; const t = ac.currentTime, o = this.ms; if (this.last[n] && t - this.last[n] < .04) return; this.last[n] = t;
     const T = (f, d, v, ty, to, dt = 0) => this.tone({}, f, t + dt, d, v, ty, to, o), N = (d, v, f, q, ty, to, dt = 0) => this.noise(t + dt, d, v, f, q, o, ty, to);
     switch (n) {
+      case 'quack': T(620, .09, .13, .25, 420); T(560, .1, .13, .25, 380, .1); break;
+      case 'swim': T(260, .12, .12, 'sine', 520); N(.1, .05, 900, .8); break;
+      case 'splash': N(.22, .13, 1500, .6, 'bandpass', 500); break;
+      case 'flip': T(740, .05, .1, .5); T(1110, .07, .09, .5, 0, .04); break;
+      case 'call': T(587, .1, .16, .25); T(880, .16, .16, .25, 0, .09); break;
       case 'shot': T(1500, .08, .16, .25, 500); break;
       case 'shot1': T(900, .16, .2, .25, 260); T(1800, .1, .1, .125, 700); break;
       case 'shot2': T(500, .32, .26, .25, 90); T(1500, .25, .14, .125, 220); N(.22, .22, 1600, .7, 'bandpass', 300); break;

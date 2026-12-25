@@ -3,8 +3,8 @@
    game.js  セーブ・進行・カメラ・HUD・メインループ
    ============================================================ */
 const KEY = 'remoblast.v1';
-const FRESH = () => ({ clear: {}, wp: {}, screw: 0, up: {}, tapes: {}, best: {}, rank: {}, rate: {}, seen: 0, end: 0, rush: 0, skin: '', cm: 0, deep: { n: 0, r: 0 }, daily: null });
-const SAVE = Object.assign(FRESH(), { opt: { bgm: 7, se: 8, auto: true, diff: 'normal', vib: true, shake: true, crt: true, flip: false, bsz: 0, bup: 0, dbl: false } });
+const FRESH = () => ({ clear: {}, wp: {}, screw: 0, up: {}, tapes: {}, best: {}, rank: {}, rate: {}, seen: 0, end: 0, rush: 0, skin: '', cm: 0, deep: { n: 0, r: 0 }, daily: null, gift: {}, rush8: 0, mono: 0 });
+const SAVE = Object.assign(FRESH(), { opt: { bgm: 7, se: 8, auto: true, diff: 'normal', vib: true, shake: true, crt: true, flip: false, bsz: 0, bup: 0, dbl: false, ghost: true } });
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { const o = Object.assign({}, SAVE.opt, s.opt); Object.assign(SAVE, s); SAVE.opt = o; if (!DIFF[o.diff]) o.diff = 'normal'; } } catch (e) { }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) { } };
 const UP = k => SAVE.up[k] || 0;
@@ -15,12 +15,12 @@ let cv, g2;
 /* ---------- ステージ開始 ---------- */
 const newRun = i => { G.rt = G.gold = G.combo = 0; Snd.boost(0); return { i, time: 0, dmg: 0, miss: 0, screw: 0, kill: 0, cp: null, taken: new Set(), tapes: new Set(), rush: null, just: 0, gold: 0, maxc: 0, rs: 0, rn: 0 }; };
 function startLevel(i, opt = {}) {
-  const def = LEVELS[i]; G.run = newRun(i); G.run.rush = opt.rush || null; G.opt = opt; loadLevel(def, opt); G.st = 'play'; showUI(null); Snd.play(def.song); G.wipe = { t: 0, n: 34, in: 1 }; sfx('on');
+  const def = LEVELS[i]; G.run = newRun(i); G.run.rush = opt.rush || null; G.opt = opt; loadLevel(def, opt); ghostLoad(def, opt); G.st = 'play'; showUI(null); Snd.play(def.song); G.wipe = { t: 0, n: 34, in: 1 }; sfx('on');
   document.body.dataset.st = 'play'; layout(); updateColors(); if (!opt.arena) { banner(def.ch ? `${def.ch}ch` : '予告編', def.name); const w = WK.find(k => SAVE.wp[k]); if (w && !SAVE.hintW) { SAVE.hintW = 1; persist(); setTimeout(() => toast(Input.touch ? `「${WPN[w].key}」ボタンで ${WPN[w].n} が つかえる！` : `${WK.indexOf(w) + 1} キーで ${WPN[w].n} が つかえる！`, 240), 2600); } }
 }
 const CHUNK = {};
 function loadLevel(def, opt = {}) {
-  G.L = buildLevel(def, opt); G.en = []; G.ps = []; G.es = []; G.fx = []; G.it = []; G.boss = null; G.bs = ''; G.wind = 0; G.slow = 0; G.stop = 0; G.offQ = 0; G.doorA = 0; G.hint = 0; G.focus = 0; G.combo = 0; G.rew = null; G.rise = null; G.iceF = 0; G.hist = []; G.zt = 0; G.vth = G.L.th; setupTraps(G.L); let P = null, n = 0; const old = opt.keep;
+  G.L = buildLevel(def, opt); G.en = []; G.ps = []; G.es = []; G.fx = []; G.it = []; G.boss = null; G.bs = ''; G.wind = 0; G.slow = 0; G.stop = 0; G.offQ = 0; G.doorA = 0; G.hint = 0; G.focus = 0; G.combo = 0; G.rew = null; G.rise = null; G.iceF = 0; G.hist = []; G.rw = 0; G.body = null; G.tub = G.tubT = 0; G.still = false; G.zt = 0; G.vth = G.L.th; setupTraps(G.L); let P = null, n = 0; const old = opt.keep;
   for (const e of G.L.ents) {
     const x = e.tx * TS + 8, y = (e.ty + 1) * TS; if (e.k === 'P') P = { x, y }; else if (ENEMY[e.k]) spawnEnemy(e.k, x, y, e.id);
     else if ('oOhHeT'.includes(e.k)) { const id = e.k === 'T' ? n++ : 0, had = e.k === 'T' && (SAVE.tapes[def.id] || []).includes(id); if (!G.run.taken.has(e.id) && !had) G.it.push({ k: e.k, x: x - 5, y: y - 13, w: 10, h: 10, vx: 0, vy: 0, t: 0, fix: 1, id: e.id, n: id }); }
@@ -59,7 +59,7 @@ function bossFlow(slow) {
   else if (G.bs === 'off') { b.t++; b.jit = 0; b.pose = 'off'; b.fl = 0; if (G.bt === 1) { sfx('off'); G.flash = 20; } if (G.bt === 110) { G.wipe = { t: 0, n: 40, out: 1, cb: G.run.rush ? finish : ending }; } }
 }
 G.bossDown = () => {
-  const b = G.boss; G.wind = 0; G.iceF = 0; G.focus = 0; G.es = []; G.slow = 50; G.stop = 16; G.shake = 12; b.vx = 0; b.stun = 0; Snd.stop(); G.P.hurtT = 0; G.P.inv = 9999; G.bt = 0;
+  const b = G.boss; G.wind = 0; G.tubT = 0; b.call = null; G.iceF = 0; G.focus = 0; G.es = []; G.slow = 50; G.stop = 16; G.shake = 12; b.vx = 0; b.stun = 0; Snd.stop(); G.P.hurtT = 0; G.P.inv = 9999; G.bt = 0;
   if (b.id === 'tv' && b.phase === 1) { G.bs = 'turn'; G.slow = 0; G.P.inv = 260; return; }
   if (b.id === 'tv') { G.bs = 'offwait'; b.hands = []; G.offQ = 1; document.body.classList.add('offq'); telop(Input.touch ? 'リモコンの 電源ボタンを おせ！' : 'Enter キーで 電源を 切れ！', 'warn', 0); return; }
   G.bs = 'dead';
@@ -73,12 +73,13 @@ function finish() {
   const r = G.run, def = G.L.def; Snd.boost(0); G.gold = 0; if (r.deep) { deepPick(); return; } if (r.rush) { rushNext(); return; }
   const rk = rankOf(r, def.par), sec = Math.round(r.time / 6) / 10, bonus = { S: 60, A: 40, B: 25, C: 15 }[rk], old = SAVE.best[def.id], B = BOSS[def.boss], fresh = B.gives && !SAVE.wp[B.gives];
   SAVE.clear[def.id] = 1; if (B.gives) SAVE.wp[B.gives] = 1; const rec = !old || sec < old; if (rec) SAVE.best[def.id] = sec; if (!SAVE.rank[def.id] || RK[rk] > RK[SAVE.rank[def.id]]) SAVE.rank[def.id] = rk; const av = avgRate(r); SAVE.rate[def.id] = Math.max(SAVE.rate[def.id] || 0, av); const t = SAVE.tapes[def.id] = SAVE.tapes[def.id] || []; for (const n of r.tapes) if (!t.includes(n)) t.push(n); SAVE.screw += r.screw + bonus; persist();
-  G.st = 'result'; showUI('result', { def, rk, sec, rec, bonus, r, av, vo: voice({ def, rk, sec, r }), fresh: fresh ? B.gives : null, boss: B });
+  let gift = null; if (B.gift && SAVE.gift[B.gift] === undefined) { SAVE.gift[B.gift] = 1; gift = B.gift; persist(); } ghostSave(def.id, rec);
+  G.st = 'result'; showUI('result', { gift, many: WK.filter(k => SAVE.wp[k]).length > 1, def, rk, sec, rec, bonus, r, av, vo: voice({ def, rk, sec, r }), fresh: fresh ? B.gives : null, boss: B });
 }
-function ending() { const first = !SAVE.end; Snd.boost(0); G.gold = 0; G.run.time = Math.max(1, G.run.time); const r = G.run, def = LEVELS[5], sec = Math.round(r.time / 6) / 10, rk = rankOf(r, def.par); SAVE.clear.tv = 1; if (!SAVE.best.tv || sec < SAVE.best.tv) SAVE.best.tv = sec; if (!SAVE.rank.tv || RK[rk] > RK[SAVE.rank.tv]) SAVE.rank.tv = rk; const t = SAVE.tapes.tv = SAVE.tapes.tv || []; for (const n of r.tapes) if (!t.includes(n)) t.push(n); SAVE.screw += r.screw + 100; SAVE.end = 1; const av = avgRate(r); SAVE.rate.tv = Math.max(SAVE.rate.tv || 0, av); persist(); G.st = 'ending'; Snd.play('ending'); showUI('ending', { first, rk, sec, av }); }
-function startRush() { startLevel(1, { arena: 1, rush: { n: 0, order: [1, 2, 3, 4, 5], time: 0 } }); banner('特番', 'ボス総出演 60分スペシャル'); }
+function ending() { const first = !SAVE.end; Snd.boost(0); G.gold = 0; G.run.time = Math.max(1, G.run.time); const r = G.run, def = LEVELS[5], sec = Math.round(r.time / 6) / 10, rk = rankOf(r, def.par); SAVE.clear.tv = 1; { const rec = !SAVE.best.tv || sec < SAVE.best.tv; if (rec) SAVE.best.tv = sec; ghostSave('tv', rec); } if (!SAVE.rank.tv || RK[rk] > RK[SAVE.rank.tv]) SAVE.rank.tv = rk; const t = SAVE.tapes.tv = SAVE.tapes.tv || []; for (const n of r.tapes) if (!t.includes(n)) t.push(n); SAVE.screw += r.screw + 100; SAVE.end = 1; const av = avgRate(r); SAVE.rate.tv = Math.max(SAVE.rate.tv || 0, av); persist(); G.st = 'ending'; Snd.play('ending'); showUI('ending', { first, rk, sec, av }); }
+function startRush(ex) { startLevel(1, { arena: 1, rush: { n: 0, order: ex ? [1, 2, 3, 4, 6, 7, 8, 5] : [1, 2, 3, 4, 5], time: 0, ex } }); banner('特番', 'ボス総出演 60分スペシャル'); }
 function rushNext() {
-  const R = G.run.rush; R.n++; if (R.n >= R.order.length) { const sec = Math.round(G.run.time / 6) / 10, rec = !SAVE.rush || sec < SAVE.rush; if (rec) SAVE.rush = sec; SAVE.screw += 150; persist(); G.st = 'result'; showUI('rush', { sec, rec, miss: G.run.miss }); return; }
+  const R = G.run.rush; R.n++; if (R.n >= R.order.length) { const sec = Math.round(G.run.time / 6) / 10, K = R.ex ? 'rush8' : 'rush', rec = !SAVE[K] || sec < SAVE[K]; if (rec) SAVE[K] = sec; SAVE.screw += R.ex ? 250 : 150; persist(); G.st = 'result'; showUI('rush', { ex: R.ex, sec, rec, miss: G.run.miss }); return; }
   const def = LEVELS[R.order[R.n]]; loadLevel(def, { arena: 1, keep: G.P }); G.wipe = { t: 0, n: 30, in: 1 }; Snd.play(def.song); sfx('on'); updateColors();
 }
 function retry() { const o = G.opt || {}; if (G.run.deep) { deepEnd(); return; } G.rt *= .5; G.gold = 0; if (G.run.rush) { loadLevel(LEVELS[G.run.rush.order[G.run.rush.n]], { arena: 1 }); } else loadLevel(G.L.def, o); telop(null); G.wipe = { t: 0, n: 30, in: 1 }; Snd.play(G.L.def.song); sfx('on'); updateColors(); if (G.run.miss === 3 && SAVE.opt.diff !== 'easy') toast('むずかしいときは「せってい」で やさしい にできます', 260); }
@@ -87,19 +88,19 @@ function retry() { const o = G.opt || {}; if (G.run.deep) { deepEnd(); return; }
 function step() {
   if (G.shake > 0) G.shake--; if (G.warp > 0) G.warp--; if (G.flash > 0) G.flash--; if (G.wipe) { G.wipe.t++; if (G.wipe.t > G.wipe.n) { const w = G.wipe; G.wipe = null; if (w.cb) { w.cb(); return; } } }
   const c = Input.poll(); if (G.stop > 0) { G.stop--; if (c.jp) Input.tap.j2 = 1; if (c.sp) Input.tap.s2 = 1; if (c.dp) Input.tap.d2 = 1; return; } if (G.rew) { if (++G.rew.t > G.rew.n) G.rew = null; else { camera(); return; } } if (G.slow > 0) { G.slow--; if (G.slow % 3) return; }
-  G.T++; const P = G.P, talk = ['in', 'warn', 'drop', 'talk', 'fill', 'turn', 'offwait', 'off'].includes(G.bs) || P.win; if (!talk && !P.dead && G.bs !== 'won' && G.bs !== 'dead') G.run.time++;
-  updatePlats(); if (!P.dead) { const lock = talk && G.bs !== 'turn'; P.step(lock ? (G.bs === 'in' && G.bt < 18 ? { r: 1 } : {}) : c); if (!lock) P.fire(c); if (!talk && P.hazard()) P.fall(); else if (!P.g) { G.hist.push([P.cx, P.y + P.h, P.pose(), P.dir]); if (G.hist.length > 80) G.hist.shift(); } else G.hist.length = 0; } else if (++P.dead === 96) { G.wipe = { t: 0, n: 26, out: 1, cb: retry }; }
-  if (G.iceF > 0) G.iceF--; const slow = G.focus > 0 && --G.focus % 4 !== 0; // ジャストよけの間は 敵だけ 1/4 の速さ
-  updateShots(); if (!slow) { updateEnemies(); updateES(); } updateTraps(); updateRise(); updateItems(); updateFX(); updateShow(talk || P.win || G.bs === 'won' || G.bs === 'dead'); bossFlow(slow); camera();
-  const s = segAt(P.cx), dk = darkness01(); G.dark += (dk - G.dark) * (s.flash ? .5 : s.zap ? .2 : .06); if (s.flash && G.T % 210 === 0) { sfx('thunder'); if (!calm) G.flash = 6; } const vt = viewTheme(); if (vt !== G.vth) { G.vth = vt; if (s.zap || G.boss) { G.zt = 14; sfx('chan'); } } if (G.zt > 0) G.zt--;
+  const P = G.P; { const q = !P.dead && !P.win && (!G.bs || G.bs === 'fight') && isStill(P, c); if (q !== G.still) { G.still = q; Snd.hush(q); } } if (!G.still) G.T++; const talk = ['in', 'warn', 'drop', 'talk', 'fill', 'turn', 'offwait', 'off'].includes(G.bs) || P.win; if (!talk && !P.dead && G.bs !== 'won' && G.bs !== 'dead') { G.run.time++; ghostRec(); }
+  if (G.still) for (const p of G.pl) p.dx = p.dy = 0; else updatePlats(); if (G.tub !== G.tubT) G.tub += clamp(G.tubT - G.tub, -1.5, 1.5); if (!P.dead) { const lock = talk && G.bs !== 'turn'; P.step(lock ? (G.bs === 'in' && G.bt < 18 ? { r: 1 } : {}) : c); if (!lock) P.fire(c); if (!talk && P.hazard()) P.fall(); else if (!P.g) { G.hist.push([P.cx, P.y + P.h, P.pose(), P.dir]); if (G.hist.length > 80) G.hist.shift(); } else G.hist.length = 0; } else if (++P.dead === 96) { G.wipe = { t: 0, n: 26, out: 1, cb: retry }; }
+  if (G.iceF > 0) G.iceF--; const slow = G.still || G.focus > 0 && --G.focus % 4 !== 0; // ジャストよけの間は 敵だけ 1/4 の速さ
+  updateShots(); if (!slow) { updateEnemies(); updateES(); } updateTraps(); if (!G.still) updateRise(); updateItems(); updateFX(); updateShow(talk || P.win || G.bs === 'won' || G.bs === 'dead'); bossFlow(slow); camera();
+  const s = segAt(P.cx), dk = darkness01(); if (G.run.deep) ruleTip(s); G.dark += (dk - G.dark) * (s.flash ? .5 : s.zap ? .2 : .06); if (s.flash && G.T % 210 === 0) { sfx('thunder'); if (!calm) G.flash = 6; } const vt = viewTheme(); if (vt !== G.vth) { G.vth = vt; if (s.zap || G.boss) { G.zt = 14; sfx('chan'); } } if (G.zt > 0) G.zt--;
 }
 /* ---------- 描画 ---------- */
 let dk;
 function render() {
   const g = g2, vw = G.VW, vh = G.VH; let cx = Math.round(G.cam.x), cy = Math.round(G.cam.y); const sh = SAVE.opt.shake && !calm ? G.shake : 0; if (sh > 0) { cx += Math.round(rnd(-sh, sh) * .4); cy += Math.round(rnd(-sh, sh) * .4); }
-  g.imageSmoothingEnabled = false; const vt = G.zt > 0 && G.zt > 9 ? G.vth : viewTheme(); drawBG(g, vt, cx, cy, vw, vh, G.T); drawRise(g, cx, cy, false); drawWorld(g, cx, cy, vt); if (G.iceF > 0 && G.L.A) { const p = new Pen(g), A = G.L.A, k = Math.min(1, G.iceF / 30), y = A.y - cy; g.globalAlpha = k; p.r(A.x0 - cx, y, A.x1 - A.x0, 5, '#9fdcf7').r(A.x0 - cx, y, A.x1 - A.x0, 2, '#fff'); for (let i = 0; i < 9; i++) p.poly([[A.x0 + i * 34 - cx, y], [A.x0 + i * 34 + 9 - cx, y], [A.x0 + i * 34 + 4 - cx, y - 5 - i % 3 * 2]], '#d8f4ff'); g.globalAlpha = 1; } drawTraps(g, cx, cy, vt); drawItems(g, cx, cy); drawEnemies(g, cx, cy); if (G.boss) G.boss.draw(g, cx, cy); if (G.focus > 0) slowmo(g, vw, vh); G.P.draw(g, cx, cy); drawShots(g, cx, cy); drawES(g, cx, cy); drawRise(g, cx, cy, true); if (G.dark > .02) darkness(g, cx, cy); drawFX(g, cx, cy); if (G.rew) rewind(g, cx, cy, vw, vh);
+  g.imageSmoothingEnabled = false; const vt = G.zt > 0 && G.zt > 9 ? G.vth : viewTheme(); drawBG(g, vt, cx, cy, vw, vh, G.T); drawRise(g, cx, cy, false); drawWorld(g, cx, cy, vt); if (G.iceF > 0 && G.L.A) { const p = new Pen(g), A = G.L.A, k = Math.min(1, G.iceF / 30), y = A.y - cy; g.globalAlpha = k; p.r(A.x0 - cx, y, A.x1 - A.x0, 5, '#9fdcf7').r(A.x0 - cx, y, A.x1 - A.x0, 2, '#fff'); for (let i = 0; i < 9; i++) p.poly([[A.x0 + i * 34 - cx, y], [A.x0 + i * 34 + 9 - cx, y], [A.x0 + i * 34 + 4 - cx, y - 5 - i % 3 * 2]], '#d8f4ff'); g.globalAlpha = 1; } drawTraps(g, cx, cy, vt); drawItems(g, cx, cy); drawEnemies(g, cx, cy); if (G.boss) G.boss.draw(g, cx, cy); if (G.focus > 0) slowmo(g, vw, vh); ghostDraw(g, cx, cy); G.P.draw(g, cx, cy); drawShots(g, cx, cy); drawES(g, cx, cy); drawWater(g, cx, cy); drawRise(g, cx, cy, true); if (G.dark > .02) darkness(g, cx, cy); drawFX(g, cx, cy); if (G.rew) rewind(g, cx, cy, vw, vh);
   if (G.zt > 0) { if (!calm) { g.globalAlpha = Math.min(1, G.zt / 9); drawNoise(g, 0, 0, vw, vh, G.T); g.globalAlpha = 1; } } { const i = ZAP.indexOf(vt); if (i >= 0 && vt !== G.L.th) text(g, i + 1 + 'CH', 10, 34, '#7dff8a', 3); }
-  if (G.gold > 0) goldFrame(g, vw, vh);
+  if (G.gold > 0) goldFrame(g, vw, vh); if (segAt(G.P.cx).pause && (!G.bs || G.bs === 'fight')) drawStill(g, vw, vh);
   if (G.warp > 0) { g.globalAlpha = G.warp / 14; g.fillStyle = INK; g.fillRect(0, 0, vw, vh); g.globalAlpha = 1; } if (G.flash > 0) { g.globalAlpha = G.flash / 20 * .8; g.fillStyle = '#fff'; g.fillRect(0, 0, vw, vh); g.globalAlpha = 1; }
   hud(g, vw, vh); if (G.T % 8 === 0) lcd(); if (G.wipe) wipe(g, vw, vh);
 }

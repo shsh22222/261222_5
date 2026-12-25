@@ -29,6 +29,16 @@ function updateShow(talk) {
 }
 const avgRate = r => r.rn ? Math.round(r.rs / r.rn * 10) / 10 : 0;
 
+/* ---------- 録画ゴースト: 自分の最速の動きを 録画して いっしょに走らせる ---------- */
+const GK = 'remoblast.gh.', GPO = ['idle0', 'idle1', 'blink', 'jump', 'fall', 'wall', 'hurt', 'slide', 'run0', 'run1', 'run2', 'run3', 'run4', 'run5', 'run6', 'run7'];
+function ghostLoad(def, opt) { G.gh = null; G.run.tr = opt.arena ? null : []; if (opt.arena || !SAVE.opt.ghost) return; try { const a = JSON.parse(localStorage.getItem(GK + def.id) || 'null'); if (Array.isArray(a) && a.length > 30) G.gh = a; } catch (e) { } }
+function ghostRec() { const t = G.run.tr, P = G.P; if (!t || G.run.time % 4 || t.length > 21600) return; t.push(Math.round(P.cx), Math.round(P.y + P.h), Math.max(0, GPO.indexOf(P.pose())) * 2 + (P.dir > 0 ? 1 : 0)); }
+function ghostSave(id, rec) { try { if (G.run.tr && G.run.tr.length && (rec || !localStorage.getItem(GK + id))) localStorage.setItem(GK + id, JSON.stringify(G.run.tr)); } catch (e) { } }
+function ghostDraw(g, cx, cy) {
+  const a = G.gh; if (!a || G.bs || !G.run.time) return; const i = Math.floor(G.run.time / 4) * 3; if (i + 5 >= a.length) return; const k = G.run.time % 4 / 4, near = Math.abs(a[i + 3] - a[i]) < 40 && Math.abs(a[i + 4] - a[i + 1]) < 40, x = (near ? lerp(a[i], a[i + 3], k) : a[i]) - cx, y = (near ? lerp(a[i + 1], a[i + 4], k) : a[i + 1]) - cy; if (x < -20 || x > G.VW + 20) return;
+  g.globalAlpha = .42; drawHero(g, x, y, a[i + 2] % 2 ? 1 : -1, GPO[a[i + 2] >> 1], 'n', 0, 'i'); g.globalAlpha = .8; if ((G.run.time >> 4) % 3) text(g, 'BEST', Math.round(x - 7), Math.round(y - 42), '#7df4ff'); g.globalAlpha = 1;
+}
+
 /* ---------- せまる仕掛け (ようがん・砂嵐の上昇、なだれ) ---------- */
 const RISE = { lava: 'ようがんが せまってくる！ のぼれ！', noise: '砂嵐が せまってくる！ のぼれ！', snow: 'なだれだ！ 右へ にげろ！' };
 /* 入口の左 10マスぶんまで 流れこむ */
@@ -87,7 +97,7 @@ const PERK = {
   shop: { m: '販', n: 'テレビ通販', d: 'もらえるネジが 2倍', max: 1 },
   hp: { m: '満', n: '満充電', d: '体力の最大値 +6、さらに全回復', max: 9 }
 };
-const PK = k => (G.run && G.run.deep && G.run.deep.perks[k]) || 0;
+const PK = k => G.run && G.run.deep ? G.run.deep.perks[k] || 0 : SAVE.gift[k] === 1 ? 1 : 0;
 function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dayJ = () => { const d = new Date(); return `${d.getMonth() + 1}月${d.getDate()}日`; };
@@ -95,14 +105,14 @@ const dayJ = () => { const d = new Date(); return `${d.getMonth() + 1}月${d.get
 /* 本編の区画を部品にする。縦の区画は のぼり/くだり を自動で見分ける */
 let POOL; function deepPool() {
   if (POOL) return POOL; POOL = []; LEVELS.forEach((L, li) => {
-    let ex = 0; L.segs.forEach((s, i) => { const m = parseMap(s.m), tall = m.h > 13, down = tall && s.y === ex; if (!s.zap) POOL.push({ id: L.id + i, tier: li === 0 ? 0 : li === 5 ? 2 : i < 3 ? 0 : 1, s, m, t: tall ? (down ? 'down' : 'up') : 'flat' }); ex = down ? s.y + m.h - 13 : s.y; });
+    let ex = 0; L.segs.forEach((s, i) => { const m = parseMap(s.m), tall = m.h > 13, down = tall && s.y === ex; if (!s.zap) POOL.push({ id: L.id + i, tier: li === 0 ? 0 : li === 5 ? 2 : li > 5 ? (i < 2 ? 1 : 2) : i < 3 ? 0 : 1, s, m, t: tall ? (down ? 'down' : 'up') : 'flat' }); ex = down ? s.y + m.h - 13 : s.y; });
   }); return POOL;
 }
 const DSTART = ('...........\n').repeat(9) + '..P........\n###########\n###########\n###########';
 const DGOAL = ('................\n').repeat(8) + '.....ooo........\n..........@.....\n' + ('################\n').repeat(3).trimEnd();
 /* n番目の枠を組み立てる。同じ種なら 誰が遊んでも同じ */
 function deepDef(D) {
-  const R = rng(D.seed + D.n * 7919), pk = a => a[Math.floor(R() * a.length)], n = D.n; let th; do th = pk(['sofa', 'ice', 'fire', 'wind', 'elec', 'tv']); while (th === D.lastTh);
+  const R = rng(D.seed + D.n * 7919), pk = a => a[Math.floor(R() * a.length)], n = D.n; let th; do th = pk(['sofa', 'ice', 'fire', 'wind', 'elec', 'tv', 'yu', 'kou', 'vhs']); while (th === D.lastTh);
   const len = n < 3 ? 2 : n < 9 ? 3 : 4, segs = [{ y: 0, m: DSTART }]; let y = 0; const used = new Set(D.used);
   for (let i = 0; i < len; i++) {
     let c = deepPool().filter(q => !used.has(q.id) && q.tier <= (n < 3 ? 0 : n < 6 ? 1 : 2) && (q.t === 'flat' || i > 0 && segs[segs.length - 1].t === 'flat')); if (!c.length) { used.clear(); i--; continue; } const q = pk(c); used.add(q.id);
@@ -110,21 +120,23 @@ function deepDef(D) {
     for (let k = Math.min(9, Math.floor(n * .7)); k > 0; k--) for (let a = 0; a < 12; a++) { // 進むほど敵がふえる
       const x = 8 + Math.floor(R() * (q.m.w - 12)), r = 3 + Math.floor(R() * (q.m.h - 5)); if (rows[r][x] === '.' && '#i'.includes(rows[r + 1][x]) && rows[r - 1][x] === '.' && rows[r - 2][x] === '.' && '#i'.includes(rows[r + 1][x - 1])) { rows[r][x] = pk(n < 5 ? ['b', 'p', 'd'] : n < 9 ? ['b', 'p', 'd', 'k', 'q', 'V'] : ['p', 'R', 'q', 'V', 'k', 'y']); break; }
     }
-    if (q.t === 'up') y -= q.m.h - 13; segs.push({ y, t: q.t, dark: q.s.dark, flash: q.s.flash, rise: q.s.rise, m: rows.map(r => r.join('')).join('\n') }); if (q.t === 'down') y += q.m.h - 13;
+    if (q.t === 'up') y -= q.m.h - 13; segs.push({ y, t: q.t, dark: q.s.dark, flash: q.s.flash, rise: q.s.rise, water: q.s.water, tide: q.s.tide, pause: q.s.pause, m: rows.map(r => r.join('')).join('\n') }); if (q.t === 'down') y += q.m.h - 13;
   }
   segs.push({ y, m: DGOAL }); D.used = [...used].slice(-24); D.lastTh = th;
   return { id: 'deep', th, deep: 1, name: '深夜放送', song: th, segs, hall: 0, par: 99, col: '#241d38' };
 }
-const DEEP_BOSS = [1, 2, 3, 4, 0];
+const DEEP_BOSS = [1, 2, 3, 4, 0, 6, 7, 8];
 const isBossN = n => n % 4 === 0;
 function startDeep(daily) {
-  const seed = daily ? +dayKey().replace(/-/g, '') * 31 : Math.floor(Math.random() * 1e9), D = { seed, daily, n: 1, perks: {}, used: [], bo: Math.floor(rng(seed + 5)() * 5), picks: 0 };
+  const seed = daily ? +dayKey().replace(/-/g, '') * 31 : Math.floor(Math.random() * 1e9), D = { seed, daily, n: 1, perks: {}, used: [], bo: Math.floor(rng(seed + 5)() * DEEP_BOSS.length), picks: 0 };
   G.run = newRun(1); G.run.deep = D; G.opt = {}; loadDeep(null); banner(daily ? '特番' : '深夜', daily ? dayJ() + 'の特番' : '深夜放送');
 }
 function loadDeep(keep) {
-  const D = G.run.deep, B = isBossN(D.n); G.run.taken = new Set(); G.run.cp = null; const def = B ? LEVELS[DEEP_BOSS[(D.bo + D.n / 4) % 5]] : deepDef(D);
+  const D = G.run.deep, B = isBossN(D.n); G.run.taken = new Set(); G.run.cp = null; const def = B ? LEVELS[DEEP_BOSS[(D.bo + D.n / 4) % DEEP_BOSS.length]] : deepDef(D);
   loadLevel(def, { arena: B, keep }); G.st = 'play'; showUI(null); layout(); updateColors(); G.wipe = { t: 0, n: 28, in: 1 }; Snd.play(def.song); sfx('on'); if (keep) banner(`第${D.n}枠`, B ? 'ボス出演！' : pick(['このあとすぐ', 'まだまだ続く', '眠れない夜に', '見のがし厳禁', '予定を変更して放送']));
 }
+/* 深夜放送で 新番組の区画に入ったら、規則を ひとこと出す */
+function ruleTip(s) { const D = G.run.deep; if (!D || D.seg === s) return; D.seg = s; const k = s.pause ? 'pause' : s.water !== undefined ? 'water' : s.rows.some(r => /[Xw]/.test(r)) ? 'rw' : ''; D.tip = D.tip || {}; if (!k || D.tip[k]) return; D.tip[k] = 1; toast({ pause: '止まると 時間も止まる！', water: '湯の中は 何度でも ジャンプ！', rw: 'ジャンプすると 紅白の床が 入れかわる！' }[k], 200); }
 function deepClear() { if (G.wipe || G.P.dead) return; const P = G.P; P.win = 1; P.vx = 0; sfx('check'); G.wipe = { t: -26, n: 26, out: 1, cb: deepPick }; }
 function deepPick() {
   const D = G.run.deep, R = rng(D.seed + D.n * 104729 + 11), P = G.P; let a = Object.keys(PERK).filter(k => PK(k) < PERK[k].max && (k !== 'free' || WK.some(w => SAVE.wp[w]))); const c = []; while (c.length < 3 && a.length) { const k = a.splice(Math.floor(R() * a.length), 1)[0]; c.push(k); }
@@ -145,6 +157,6 @@ async function share(txt) {
 function voice(d) {
   const r = d.r, L = []; if (r.dmg === 0) L.push(['一度も やられそうに ならないので、逆に ハラハラしました。', '電気店・店主']); if (r.just >= 8) L.push([`よけるところを 数えていたら ${r.just}回でした。よけるのが 本編ですか？`, '数えるのが好き・小4']); if (r.miss >= 4) L.push(['何度 倒れても 立ちあがる姿に 勇気をもらい、宿題を やりました。', '匿名希望・小3']);
   if (r.gold >= 2) L.push(['まぶしくて サングラスを かけて 見ました。', 'ゴールデン家・母']); if (r.maxc >= 7) L.push([`${r.maxc}台 連続のところで お茶を ふきました。`, 'お茶の間・祖父']); if (d.rk === 'S') L.push(['録画を 3回 見ました。4回目も 見ます。', '録画魔・会社員']); if (d.sec < (d.def.par || 99) * .6) L.push(['トイレに 行っているあいだに 終わっていました。', '間に合わず・父']);
-  if (r.screw < 15) L.push(['ネジを もっと 拾ってほしい。もったいない。', '町の でんき屋']); L.push(...{ sofa: [['うちの ソファの下も のぞいてみたら 靴下が 出てきました。', '片づけ中・主婦']], ice: [['見ているだけで 寒くなり、毛布を 出しました。', '寒がり・大学生']], fire: [['番組を 見て 食パンを 買いに 走りました。', '朝食派・中2']], wind: [['うちの 扇風機が テレビに 向かって うなずいていました。', '風の強い町・農家']], elec: [['3秒で できる料理だけで 1週間 すごしました。', 'レンジ党・一人ぐらし']] }[d.def.id] || []);
+  if (r.screw < 15) L.push(['ネジを もっと 拾ってほしい。もったいない。', '町の でんき屋']); L.push(...{ sofa: [['うちの ソファの下も のぞいてみたら 靴下が 出てきました。', '片づけ中・主婦']], ice: [['見ているだけで 寒くなり、毛布を 出しました。', '寒がり・大学生']], fire: [['番組を 見て 食パンを 買いに 走りました。', '朝食派・中2']], wind: [['うちの 扇風機が テレビに 向かって うなずいていました。', '風の強い町・農家']], yu: [['見おわったら お風呂が わいていました。だれが…？', '長風呂・祖母']], kou: [['家族で 紅と白に わかれて おうえんし、だれも 口を きいてくれません。', '白組・父']], vhs: [['手に汗を にぎって 止まっていたら 番組も 止まっていました。', 'まばたき禁止・中1']], elec: [['3秒で できる料理だけで 1週間 すごしました。', 'レンジ党・一人ぐらし']] }[d.def.id] || []);
   return L[Math.floor(Math.random() * Math.min(L.length, 3))];
 }

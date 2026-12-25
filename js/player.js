@@ -7,7 +7,7 @@ const DIFF = { easy: { n: 'やさしい', d: .5, pit: 2 }, normal: { n: 'ふつ�
 
 class Player {
   constructor(x, y) {
-    Object.assign(this, { x: x - 6, y: y - 22, w: 12, h: 22, vx: 0, vy: 0, dir: 1, g: true, co: 0, jb: 0, db: 0, dashT: 0, low: false, dj: false, air: 0, wj: 0, wall: 0, slide: false, jmp: false, inv: 0, hurtT: 0, ch: 0, shT: 0, t: 0, jw: 0, gi: 0, jc: 0, dbl: 0, lastD: -99, ride: null, run: 0, lift: 0, sx: x - 6, sy: y - 22, gt: 0, dead: 0, wpn: 'n', stop: 0, win: 0 });
+    Object.assign(this, { x: x - 6, y: y - 22, w: 12, h: 22, vx: 0, vy: 0, dir: 1, g: true, co: 0, jb: 0, db: 0, dashT: 0, low: false, dj: false, air: 0, wj: 0, wall: 0, slide: false, jmp: false, inv: 0, hurtT: 0, ch: 0, shT: 0, t: 0, jw: 0, gi: 0, jc: 0, dbl: 0, lastD: -99, ride: null, run: 0, lift: 0, sx: x - 6, sy: y - 22, gt: 0, dead: 0, wpn: 'n', stop: 0, win: 0, rw: 0, wet: false });
     this.max = 16 + 4 * UP('hp') + 6 * PK('hp'); this.hp = this.max; this.en = { ice: 28, fire: 28, wind: 28, elec: 28 }; this.spare = UP('spare') > 0 ? 1 : 0;
   }
   get cx() { return this.x + this.w / 2; } get cy() { return this.y + this.h / 2; }
@@ -17,6 +17,7 @@ class Player {
   zone() { return tile(Math.floor(this.cx / TS), Math.floor((this.y + this.h - 4) / TS)); }
   /* 移動だけの1フレーム。c = {l,r,j,jp,d,dp} */
   step(c) {
+    G.rw = this.rw; G.body = this; const wy = waterY(segAt(this.cx)), wt = wy !== null && this.cy > wy; if (wt !== this.wet && !G.sim) { sfx('splash'); fxDust(this.cx, wy === null ? this.cy : wy, 0, 6, '#dff8ff'); } this.wet = wt;
     this.t++; if (this.inv > 0) this.inv--; if (this.jw > 0) this.jw--; if (this.gi > 0) this.gi--; const sp = 1 + .12 * PK('fast'); if (this.shT > 0) this.shT--;
     if (this.hurtT > 0) { this.hurtT--; c = {}; }
     let mx = (c.r ? 1 : 0) - (c.l ? 1 : 0); const fx = Math.floor(this.cx / TS), fy = Math.floor((this.y + this.h + 2) / TS), zp = segAt(this.cx).zap ? zapNow() : ''; let ft = this.g ? tile(fx, fy) : '.'; if (ft === '#' && (zp === 'ice' || G.iceF > 0)) ft = 'i';
@@ -49,14 +50,16 @@ class Player {
     // ジャンプ
     if (this.g) { this.co = 7; this.air = 0; this.lift = 0; this.dbl = PK('dj'); } else if (this.co > 0) this.co--;
     if (this.jb > 0 && !this.hurtT) {
-      if (this.co > 0) { if (this.stand()) { const d = this.dashT > 0 && !this.aird; this.jb = this.co = 0; this.vy = PH.JV; this.jmp = true; this.g = false; this.ride = null; this.dj = d; this.dashT = 0; if (d) this.vx = this.dir * 3.05 * sp; sfx('jump'); fxDust(this.cx, this.y + this.h, 0, 3); } }
-      else if (nw) { this.jb = 0; this.vy = -5.05; this.jmp = true; this.dj = !!c.d; this.vx = -nw * (c.d ? 3.05 : 2); this.wj = c.d ? 8 : 6; this.dir = -nw; this.air = 0; sfx('wall'); fxDust(this.x + (nw > 0 ? this.w : 0), this.y + this.h - 4, -nw, 4); }
-      else if (this.dbl > 0 && this.stand()) { this.dbl--; this.jb = 0; this.vy = -4.9; this.jmp = true; this.dashT = 0; sfx('jump'); fxRing(this.cx, this.y + this.h, '#fff', 12); }
+      if (this.co > 0) { if (this.stand()) { const d = this.dashT > 0 && !this.aird; this.jb = this.co = 0; this.vy = wt ? -3.7 : PH.JV; this.jmp = true; this.flip(); this.g = false; this.ride = null; this.dj = d; this.dashT = 0; if (d) this.vx = this.dir * 3.05 * sp; sfx('jump'); fxDust(this.cx, this.y + this.h, 0, 3); } }
+      else if (wt) { if (this.stand()) { this.jb = 0; this.dashT = 0; this.jmp = true; this.air = 0; const top = this.cy - wy < 16; this.vy = top ? PH.JV : -2.7; sfx(top ? 'splash' : 'swim'); fxDust(this.cx, this.y + this.h, 0, 4, '#dff8ff'); } } // 湯の中は 何度でも泳げる
+      else if (nw) { this.jb = 0; this.vy = -5.05; this.jmp = true; this.flip(); this.dj = !!c.d; this.vx = -nw * (c.d ? 3.05 : 2); this.wj = c.d ? 8 : 6; this.dir = -nw; this.air = 0; sfx('wall'); fxDust(this.x + (nw > 0 ? this.w : 0), this.y + this.h - 4, -nw, 4); }
+      else if (this.dbl > 0 && this.stand()) { this.dbl--; this.jb = 0; this.vy = -4.9; this.jmp = true; this.flip(); this.dashT = 0; sfx('jump'); fxRing(this.cx, this.y + this.h, '#fff', 12); }
     }
     if (this.jmp && !c.j && this.vy < -1.9) { this.vy = -1.9; this.jmp = false; } if (this.vy >= 0) this.jmp = false;
     // 重力
     if (this.dashT > 0 && this.aird) this.vy = 0;
     else if (z === 'u') { this.vy = Math.max(this.vy - .2, Math.min(this.vy, -2.7)); this.air = 0; if (this.vy > 0) this.vy *= .85; }
+    else if (wt) { this.vy = this.vy > 1.9 ? this.vy * .86 : Math.min(this.vy + .09, 1.9); }
     else { this.vy = Math.min(this.vy + PH.G, PH.MAXF); if (this.slide) this.vy = Math.min(this.vy, 1.25); }
     if (this.ride) moveX(this, this.ride.dx);
     const hx = moveX(this, this.vx + ext); if (hx && !ext) { if (this.dashT > 0 && !this.low) this.dashT = 0; if (sgn(this.vx) === hx) this.vx = 0; }
@@ -71,6 +74,8 @@ class Player {
     // 走りアニメ
     if (this.g && Math.abs(this.vx) > .3) this.run += Math.abs(this.vx) * .115; else this.run = 0;
   }
+  /* 紅白の入れかえ。紅白ブロックのある番組だけ */
+  flip() { if (!G.L.rwb) return; G.rw = this.rw = this.rw ? 0 : 1; if (!G.sim) { sfx('flip'); G.fx.push({ k: 'ring', x: this.cx, y: this.cy, c: this.rw ? '#fff' : '#ff4a64', r: 34, t: 0, l: 12 }); } }
   /* トゲ・ようがん・落下 */
   hazard() {
     const x0 = Math.floor((this.x + 2) / TS), x1 = Math.floor((this.x + this.w - 2) / TS), y0 = Math.floor((this.y + 2) / TS), y1 = Math.floor((this.y + this.h - 1) / TS);
@@ -86,14 +91,15 @@ class Player {
     if (this.dead || G.rew || (this.inv > 0 && G.gold <= 0 && this.hurtT <= 0 && (this.t >> 1) % 2)) return;
     const x = this.cx - cx, y = this.y + this.h - cy, gold = SAVE.skin === 'gold' || G.gold > 90 || G.gold > 0 && (this.t >> 2) % 2; let m = null; const lv = this.level(); if (lv === 2 && (this.t >> 2) % 5 === 0) m = 'w';
     drawHero(g, x, y, this.slide ? -this.wall : this.dir, this.pose(), this.pal, this.shT > 0 && !this.low && !this.win && this.hurtT <= 0, m, gold);
+    if (G.boss && G.boss.call) { const p = new Pen(g), r = !G.rw; p.r(x - 1, y - 40, 2, 11, INK).rr(x, y - 41, 13, 9, INK, 1).r(x + 1, y - 40, 11, 7, r ? '#ee2c48' : '#fffaf0'); } // いまの色の旗
     if (lv && this.wpn === 'n' && !this.win) { const p = new Pen(g), n = lv === 2 ? 5 : 3; for (let i = 0; i < n; i++) { const a = this.t * .16 + i * TAU / n, r = 15 - (this.t * .6 + i * 5) % 9; p.r(x + Math.cos(a) * r, y - 13 + Math.sin(a) * r, lv, lv, lv === 2 ? (i % 2 ? '#fff' : '#7df4ff') : '#ffb072'); } }
   }
   /* ---------- 攻撃 ---------- */
   get full() { return (UP('charge') ? 36 : 55) * (PK('rec') ? .6 : 1) | 0; }
   level() { return this.jc > 0 ? 2 : this.ch >= this.full ? 2 : this.ch >= this.full * .45 ? 1 : 0; }
   fire(c) {
-    if (this.hurtT > 0 || this.win) return; for (const k of WK) if (this.en[k] < 28 && this.t % 75 === 0) this.en[k]++;
-    const auto = SAVE.opt.auto, n = this.wpn === 'n'; if (this.jc > 0) this.jc--; if (auto || c.s) { this.ch++; if (this.ch === this.full && this.wpn === 'n') sfx('full'); } else if (!c.sr) this.ch = 0;
+    if (this.hurtT > 0 || this.win) return; if (!G.still) for (const k of WK) if (this.en[k] < 28 && this.t % 75 === 0) this.en[k]++;
+    const auto = SAVE.opt.auto, n = this.wpn === 'n'; if (this.jc > 0) this.jc--; if (G.still) { /* 時間が止まっている間は たまらない */ } else if (auto || c.s) { this.ch++; if (this.ch === this.full && this.wpn === 'n') sfx('full'); } else if (!c.sr) this.ch = 0;
     if (c.sp) { if (this.wpn !== 'n') { if (this.special()) { this.ch = 0; return; } } this.shoot(auto || this.jc > 0 ? this.level() : 0); this.held = 1; }
     else if (c.s && n && G.gold > 0 && this.held > 0 && this.held % 12 === 0) this.shoot(2);
     else if (c.s && n && auto && this.held > 0 && this.held % (9 - 2 * PK('rapid')) === 0) this.shoot(0); // 押しっぱなしで連射
@@ -146,7 +152,7 @@ function updateShots() {
     s.t++; s.life--; if (s.k === 'fire') { s.vy += .19; } if (s.k === 'wind') s.vy = -.35 + Math.sin(s.t * .2) * .8;
     if (PK('home') && (s.k === 's0' || s.k === 's1')) { let b = null, bd = 110; for (const e of G.boss && G.bs === 'fight' ? [...G.en, G.boss] : G.en) { const dx = (e.x + e.w / 2 - s.x) * s.d, dy = Math.abs(e.y + e.h / 2 - s.y); if (dx > 0 && dx < bd && dy < 70 && !e.dead) { bd = dx; b = e; } } if (b) s.vy = clamp(s.vy + clamp(b.y + b.h / 2 - s.y - s.h / 2, -1, 1) * .34, -3, 3); }
     s.x += s.vx; s.y += s.vy; const cx = s.x + s.w / 2, cy = s.y + s.h / 2, tx = Math.floor((cx + s.d * (s.k === 's2' ? 4 : s.w / 2)) / TS), ty = Math.floor(cy / TS), c = tile(tx, ty);
-    if (SOLID.has(c) || (c === 'D' && G.L.shut)) {
+    if (solid(tx, ty)) {
       if (c === '*' || (c === 'I' && (s.k === 's2' || s.k === 'fire'))) { breakTile(tx, ty, s); if (!s.pierce) { if (s.k === 'fire') blast(s); s.dead = 1; } }
       else if (c === 'I' && s.k === 's1') { breakTile(tx, ty, s); s.dead = 1; }
       else if (s.k === 'fire') { blast(s); s.dead = 1; } else if (s.k !== 'wind') { s.dead = 1; spark(cx, cy, s.pal ? PAL[s.pal].L : '#bfeaff'); if (c === 'I') sfx('ting'); }

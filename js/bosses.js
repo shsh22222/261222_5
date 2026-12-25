@@ -2,7 +2,7 @@
 /* ============================================================
    bosses.js  ボスの行動 (ジェネレータで1フレームずつ進む)
    ============================================================ */
-const BSIZE = { senta: [34, 42], reizo: [32, 46], toast: [42, 30], sen: [34, 48], chin: [38, 40], tv: [74, 56] };
+const BSIZE = { senta: [34, 42], reizo: [32, 46], toast: [42, 30], sen: [34, 48], chin: [38, 40], tv: [74, 56], yu: [40, 44], kou: [38, 46], vhs: [50, 34] };
 const CW = { ice: 'fire', fire: 'wind', wind: 'elec', elec: 'ice' }; // 画面の色 → 弱点
 class Boss {
   constructor(id) {
@@ -22,13 +22,16 @@ class Boss {
     else { const r = this.ai.next(); if (r.done) this.ai = BAI[this.id](this, A); }
     if (this.grav) { this.vy = Math.min(this.vy + .27, 6); this.y += this.vy; if (this.y + this.h >= A.y) { this.y = A.y - this.h; if (this.vy > 1) this.landed = 1; this.vy = 0; this.g = true; } else this.g = false; }
     this.x = clamp(this.x + this.vx, A.x0 + 2, A.x1 - this.w - 2);
-    if (!this.safe && !G.P.dead && this.alpha > .6 && hitBox({ x: this.x + 4, y: this.y + 5, w: this.w - 8, h: this.h - 6 }, G.P)) G.P.hurt(this.id === 'toast' ? 3 : 4, this.cx);
+    if (!this.safe && !G.P.dead && this.alpha > .6 && hitBox({ x: this.x + 4, y: this.y + 5, w: this.w - 8, h: this.h - 6 }, G.P)) G.P.hurt(['toast', 'yu', 'kou'].includes(this.id) ? 3 : 4, this.cx);
   }
   draw(g, cx, cy) {
     const m = this.fl > 0 && this.fl % 4 > 1 ? 'w' : null; if (this.alpha < 1) g.globalAlpha = Math.max(0, this.alpha); const sh = this.stun > 0 ? (this.t % 4 < 2 ? 1 : -1) : 0;
     const im = bossSprite(this.id, this.pose, this.f), y = this.y + this.h - cy + (this.id === 'sen' ? 8 + Math.sin(this.t * .06) * 2 : this.id === 'tv' ? 22 : 2);
     if (this.id === 'sen' || this.id === 'tv') { const p = new Pen(g), w = this.id === 'tv' ? 34 : 16; g.globalAlpha *= .3; p.e(this.cx - cx, G.L.A.y - cy + 1, w, 2.5, '#000'); g.globalAlpha = this.alpha < 1 ? Math.max(0, this.alpha) : 1; }
     put(g, im, this.cx - cx + sh + (this.jit ? (this.t % 2 ? 1 : -1) : 0), y, this.id !== 'tv' && this.dir < 0, m || (this.guard && (this.t >> 2) % 2 ? 'r' : null)); g.globalAlpha = 1;
+    if (this.call) { // 旗あげの札
+      const p = new Pen(g), q = this.call, x = this.cx - cx, y0 = this.y - cy - 34, r = !q.c, h = q.t < 6 ? 4 : 0; p.rr(x - 17, y0 - h, 34, 26, INK, 2).rr(x - 15, y0 + 2 - h, 30, 22, r ? '#ee2c48' : '#fffaf0', 1); if (r) p.e(x, y0 + 11 - h, 6, 6, '#ffd93b'); else p.l(x - 6, y0 + 16 - h, x + 6, y0 + 6 - h, '#2f7fc4', 3); p.r(x - 13, y0 + 20 - h, 26 * Math.max(0, 1 - q.t / q.n), 2, '#17131f');
+    }
     if (this.mad && this.t % 9 === 0 && this.alpha > .9) G.fx.push({ k: 'puff', x: this.x + rnd(this.w), y: this.y + 4, vx: 0, vy: -1.1, r: rnd(2, 4), c: '#ff6a4a', t: 0, l: 20 });
     if (this.dizzy > 0) { const p = new Pen(g); for (let i = 0; i < 3; i++) { const a = this.t * .13 + i * TAU / 3; p.r(this.cx + Math.cos(a) * 17 - cx, this.y - 7 + Math.sin(a) * 4 - cy, 4, 4, INK).r(this.cx + Math.cos(a) * 17 + 1 - cx, this.y - 6 + Math.sin(a) * 4 - cy, 2, 2, '#ffd93b'); } }
     for (const h of this.hands) { const p = new Pen(g); for (let i = 0; i < 7; i++) p.e(lerp(this.cx + h.s * 30, h.x + h.w / 2, i / 7) - cx, lerp(this.y, h.y, i / 7) - cy + Math.sin(i / 7 * Math.PI) * -14, 2, 2, '#2a2436'); put(g, BS.hand(h.hot ? 1 : 0), h.x + h.w / 2 - cx, h.y + h.h + 2 - cy); }
@@ -54,6 +57,8 @@ function fireAt(x, l = 46, delay = 0) { const A = G.L.A; shoot('flame', x, A.y -
 function toastAt(x, delay = 40) { const A = G.L.A; shoot('bread', x, A.top - 6, 0, 2.6, { w: 12, h: 12, g: .04, delay, d: 3, tele(g, p, s, cx, cy) { if (s.delay % 8 < 5) p.poly([[s.x + 1 - cx, A.y - cy - 8], [s.x + 11 - cx, A.y - cy - 8], [s.x + 6 - cx, A.y - cy - 2]], '#ff5a2e'); }, land(s) { sfx('fire'); fireAt(s.x + 6, 26); } }); }
 function shock(x, v, c = '#ff8a2e') { const A = G.L.A; shoot('sh', x, A.y - 8, v, 0, { w: 12, h: 16, l: 150, d: 3, stay: 1, dr(g, p, s, cx, cy) { const X = s.x + 6 - cx, Y = A.y - cy, f = (s.t >> 2) % 2; p.poly([[X - 7, Y], [X - 2 * sgn(v), Y - 15 - f * 2], [X + 7, Y]], c).poly([[X - 4, Y], [X - sgn(v), Y - 9 - f], [X + 4, Y]], '#fff'); } }); }
 function column(x, w, delay, on = 26) { const A = G.L.A; shoot('col', x, (A.top + A.y) / 2, 0, 0, { w, h: A.y - A.top, delay, l: on, d: 4, stay: 1, thru: 1, tele(g, p, s, cx, cy) { if (s.delay % 6 < 3) { g.globalAlpha = .4; p.r(s.x - cx, A.y - cy - 3, w, 3, '#ffd93b').r(s.x + w / 2 - cx, A.top - cy, 1, A.y - A.top, '#ffd93b'); g.globalAlpha = 1; } }, dr(g, p, s, cx, cy) { const X = s.x + w / 2 - cx; g.globalAlpha = .35; p.r(X - w / 2 + 2, A.top - cy, w - 4, A.y - A.top, '#ffe98a'); g.globalAlpha = 1; for (let i = -1; i <= 1; i++) bolt(g, X + i * w * .22, A.top - cy, X + i * w * .3, A.y - cy, i ? '#ffb02e' : '#fff', (s.t >> 1) + i, i ? 2 : 3); } }); }
+/* 足もとから 吹きだす湯柱 */
+function gush(x, w, delay, on = 34) { const A = G.L.A, H = 104; shoot('gush', x, A.y - H / 2, 0, 0, { w, h: H, delay, l: on, d: 3, stay: 1, thru: 1, tele(g, p, s, cx, cy) { const X = s.x + s.w / 2 - cx; for (let i = 0; i < 3; i++) p.r(X - 7 + i * 6 + (s.delay % 4 < 2 ? 1 : -1), A.y - cy - 3 - (s.delay * (i + 2)) % 9, 3, 3, '#fff'); if (s.delay % 6 < 3) p.r(s.x - cx, A.y - cy - 2, s.w, 2, '#ff8a6b'); }, dr(g, p, s, cx, cy) { const X = s.x + s.w / 2 - cx, k = Math.min(1, s.l / 8), Y = A.y - H - cy; p.r(X - s.w / 2 * k, Y + 6, s.w * k, H - 6, '#6cc9f0').r(X - s.w / 4 * k, Y + 6, s.w / 2 * k, H - 6, '#eafcff'); for (let i = 0; i < 5; i++) p.e(X - s.w / 2 + i * s.w / 4, Y + 6 + Math.sin(s.t + i * 2) * 3, 6 * k, 5 * k, '#eafcff'); } }); }
 function ring(x, y, n, sp, c, off = 0) { for (let i = 0; i < n; i++) { const a = off + i / n * TAU; shoot('orb', x, y, Math.cos(a) * sp, Math.sin(a) * sp, { c, l: 260 }); } }
 function* jumpTo(b, tx, vy = -5.6) { b.pose = 'crouch'; yield* wait(b.rage ? 14 : 22); b.pose = 'jump'; b.g = false; b.landed = 0; b.vy = vy; const n = -vy * 2 / .27; b.vx = clamp((tx - b.cx) / n, -4, 4); sfx('jump'); yield; yield; while (!b.g) yield; b.vx = 0; b.pose = 'crouch'; G.shake = 6; sfx('stomp'); fxDust(b.cx, b.y + b.h, 0, 10); }
 
@@ -116,6 +121,46 @@ const BAI = {
       }
     }
   },
+  *yu(b, A) {
+    b.grav = true; b.g = false; G.tubT = 0; b.pose = 'idle'; yield* wait(18); let last = -1; while (true) {
+      if (b.mad && last !== 3 && Math.random() < .28) { last = 3; yield* ULT.yu(b, A); continue; }
+      let k; do k = rndi(0, 2); while (k === last); last = k; b.face(); const R = b.rage;
+      if (k === 0) { // かけ湯
+        b.pose = 'cast'; b.jit = 1; sfx('warn2'); yield* wait(22); b.jit = 0; for (let i = 0; i < (R ? 5 : 4); i++) { b.face(); b.f = i % 2; const dx = clamp(G.P.cx + (i % 2 ? b.dir * 24 : 0) - b.cx, -190, 190); shoot('orb', b.cx, b.y + 4, dx / 52, -4.9, { g: .2, w: 13, h: 13, d: 3, c: '#6cc9f0', land(s) { sfx('splash'); gushS(s.x + 6); } }); sfx('swim'); yield* wait(R ? 27 : 33); } yield* tired(b, 54);
+      } else if (k === 1) { // 湯はり: 床が熱くなるので 泳いでにげる
+        b.pose = 'crouch'; sfx('door'); toast('床が あつくなる！ 泳いで 上へ！', 110); G.tubT = 104; yield* wait(20); b.grav = false; b.g = false; b.vy = 0; yield* glide(b, A.cx - b.w / 2, A.top + 14, 50); b.pose = 'cast';
+        const on = R ? 170 : 140; shoot('heat', A.cx, A.y - 6, 0, 0, { w: A.x1 - A.x0, h: 12, delay: 40, l: on, d: 3, stay: 1, thru: 1, tele(g, p, s, cx, cy) { if (s.delay % 8 < 4) p.r(A.x0 - cx, A.y - cy - 3, s.w, 3, '#ff5a2e'); }, dr(g, p, s, cx, cy) { const f = Math.min(1, s.l / 10); p.r(A.x0 - cx, A.y - cy - 5 * f, s.w, 5 * f, '#ff5a2e').r(A.x0 - cx, A.y - cy - 2, s.w, 2, '#ffd86b'); for (let i = 0; i < 18; i++) p.r(A.x0 + (hash(i, 2) * s.w) - cx, A.y - 4 - (s.t * (1 + i % 3 * .4) + i * 9) % 16 - cy, 3, 3, '#ffb07a'); } });
+        for (let i = 0; i < 40 + on; i++) { b.f = (i >> 3) % 2; if (i > 24 && i % (R ? 26 : 34) === 0) { shoot('orbub', rnd(A.x0 + 12, A.x1 - 12), A.y - 8, 0, -1.05, { w: 14, h: 14, hp: 1, l: 110, thru: 1, dr(g, p, s, cx, cy) { put(g, FX.bubble(), s.x + 7 - cx, s.y + 7 - cy, false, null, .5, .5); } }); sfx('blink'); } b.x += clamp(G.P.cx - b.cx, -.5, .5); yield; }
+        G.tubT = 0; b.pose = 'jump'; b.grav = true; yield; while (!b.g) yield; G.shake = 7; sfx('stomp'); yield* tired(b, R ? 80 : 96);
+      } else { for (let n = 2; n--;) { b.face(); yield* jumpTo(b, G.P.cx, -5.9); shock(b.cx + 16, 2, '#4fb4e6'); shock(b.cx - 16, -2, '#4fb4e6'); yield* wait(34); b.pose = 'idle'; } yield* tired(b, 46); }
+    }
+  },
+  *kou(b, A) {
+    b.call = null; b.pose = 'idle'; yield* wait(16); let last = -1; while (true) {
+      if (b.mad && last !== 3 && Math.random() < .28) { last = 3; yield* ULT.kou(b, A); continue; }
+      let k; do k = rndi(0, 2); while (k === last); last = k; b.face(); const R = b.rage;
+      if (k === 0) { // こぶし: 音符が 波うって すすむ
+        b.pose = 'cast'; b.jit = 1; yield* wait(20); b.jit = 0; for (let i = 0; i < (R ? 6 : 5); i++) { b.f = i % 3; const lo = i % 2, by = A.y - (lo ? 13 : 46); shoot('note', b.cx + b.dir * 24, by, 1.85 * b.dir, 0, { l: 190, by, w: 9, h: 10, hp: 1, up(s) { s.y = s.by + Math.sin(s.t * .13) * 7 - 5; } }); sfx('beat'); yield* wait(R ? 26 : 32); } yield* tired(b, 56);
+      } else if (k === 1) { yield* flagCall(b, A, R ? 3 : 2, R ? 62 : 78); yield* tired(b, 72); }
+      else { // スポットライト
+        yield* jumpTo(b, G.P.cx > A.cx ? A.x0 + 40 : A.x1 - 40); b.pose = 'cast'; for (let i = 0; i < (R ? 5 : 4); i++) { b.f = i % 3; column(clamp(G.P.cx, A.x0 + 16, A.x1 - 16), 30, 42, 18); sfx('tick'); yield* wait(R ? 30 : 38); } yield* wait(20); yield* tired(b, 54);
+      }
+    }
+  },
+  *vhs(b, A) {
+    b.safe = 0; b.pose = 'idle'; b.f = 0; yield* wait(16); let last = -1; while (true) {
+      if (b.mad && last !== 3 && Math.random() < .28) { last = 3; yield* ULT.vhs(b, A); continue; }
+      let k; do k = rndi(0, 2); while (k === last); last = k; b.face(); const R = b.rage;
+      if (k === 0) { // 巻きもどし: 飛んでいった弾が もどってくる
+        b.pose = 'cast'; b.jit = 1; sfx('warn2'); yield* wait(20); b.jit = 0; const n = R ? 7 : 5, a0 = b.dir > 0 ? 0 : Math.PI; for (let i = 0; i < n; i++) { const a = a0 - b.dir * (i / (n - 1) * 1.25 - .12), vx = Math.cos(a) * 2.7, vy = Math.sin(a) * 2.7; shoot('orb', b.cx + b.dir * 16, b.cy, vx, vy, { c: '#7dd6c0', l: 220, thru: 1, d: 3, up(s) { s.vx = s.t < 48 ? vx : s.t < 70 ? 0 : -vx * 1.25; s.vy = s.t < 48 ? vy : s.t < 70 ? 0 : -vy * 1.25; if (s.t === 60) s.c = '#ff7a9a'; return s.t < 116; } }); } sfx('zap'); yield* wait(56); b.f = 1; sfx('rew'); yield* wait(62); b.f = 0; yield* tired(b, 54);
+      } else if (k === 1) { // 突進 → 録画した自分が もう一度おそう
+        b.pose = 'crouch'; b.jit = 1; sfx('warn2'); yield* wait(36); b.jit = 0; b.pose = 'dash'; b.vx = 3.7 * b.dir; sfx('dash'); const tr = [], d0 = b.dir; while (b.x > A.x0 + 3 && b.x < A.x1 - b.w - 3) { tr.push(b.x); yield; } b.vx = 0; G.shake = 5; sfx('stomp'); b.dir *= -1; b.pose = 'cast'; b.f = 1; sfx('rew'); yield* wait(12);
+        for (let q = 0; q < (R ? 2 : 1); q++) { const path = q ? tr.slice().reverse() : tr, d = q ? -d0 : d0; if (path.length < 8) break; shoot('gho', path[0] + b.w / 2, A.y - b.h / 2, 0, 0, { w: b.w - 10, h: b.h - 6, delay: 30, l: path.length, d: 3, stay: 1, thru: 1, tele(g, p, s, cx, cy) { if (s.delay % 6 < 3) { g.globalAlpha = .4; put(g, bossSprite('vhs', 'dash', 1), path[0] + 25 - cx, A.y - cy + 2, d < 0, 'i'); g.globalAlpha = 1; } }, up(s) { s.x = path[Math.min(path.length - 1, s.t - 31 < 0 ? 0 : s.t - 31)] + 5; }, dr(g, p, s, cx, cy) { g.globalAlpha = .72; put(g, bossSprite('vhs', 'dash', 1), s.x + s.w / 2 - cx, A.y - cy + 2, d < 0, 'i'); g.globalAlpha = 1; } }); yield* wait(34 + path.length); } b.f = 0; yield* tired(b, 66);
+      } else { // 早送り
+        b.pose = 'cast'; b.f = 2; sfx('chan'); yield* wait(26); const n = R ? 9 : 7; let hi = 0, run = 0; for (let i = 0; i < n; i++) { const h = Math.random() < .5 ? 1 : 0; run = h === hi ? run + 1 : 1; hi = run > 2 ? 1 - h : h; if (run > 2) run = 1; shoot('shard', b.cx + b.dir * 26, A.y - (hi ? 38 : 10), 3.2 * b.dir, 0, { w: 12, h: 8, l: 150 }); sfx('shot'); yield* wait(R ? 25 : 30); } b.f = 0; yield* tired(b, 60);
+      }
+    }
+  },
   *tv(b, A) {
     const hy = A.y - 34 - b.h, low = A.y - 6 - b.h, order = ['ice', 'fire', 'wind', 'elec'];
     if (b.phase === 1) {
@@ -146,12 +191,31 @@ const BAI = {
     }
   }
 };
+function gushS(x) { const A = G.L.A; shoot('flame', x, A.y - 12, 0, 0, { w: 14, h: 22, l: 24, d: 2, stay: 1, thru: 1, dr(g, p, s, cx, cy) { const X = s.x + 7 - cx, h = 22 * Math.min(1, s.l / 10, s.t / 4); p.r(X - 6, A.y - cy - h, 12, h, '#6cc9f0').r(X - 3, A.y - cy - h, 6, h, '#eafcff').e(X, A.y - cy - h, 8, 4, '#eafcff'); } }); }
+/* 紅白 旗あげ: 札の色に 世界を あわせる(ジャンプで切りかえ) */
+function* flagCall(b, A, n, wt) {
+  if (!SAVE.hintF && !G.run.deep) { SAVE.hintF = 1; persist(); toast('札と 同じ色に なるまで ジャンプ！', 220); } b.pose = 'cast'; let c = 1 - G.rw;
+  for (let i = 0; i < n; i++) { b.call = { c, t: 0, n: wt }; sfx('call'); for (let t = 0; t < wt; t++) { b.call.t = t; b.f = (t >> 3) % 3; if (t === wt - 30 || t === wt - 16) sfx('tick'); yield; } b.call = null; const ok = G.rw === c; fxRing(b.cx, b.cy, c ? '#fff' : '#ff4a64', 120); G.shake = 5; if (ok) { sfx('check'); rate(6); } else { sfx('big'); if (!calm) G.flash = 6; G.P.hurt(3, b.cx); } yield* wait(24); c = Math.random() < .7 ? 1 - G.rw : G.rw; }
+}
 function* glideT(b, x, y, n, f) { const g = glide(b, x, y, n); while (!g.next().done) { f(); yield; } }
 
 function* warpTo(b, A, x) { sfx('zap'); for (let i = 0; i < 12; i++) { b.alpha = 1 - i / 12; yield; } b.alpha = 0; yield* wait(10); b.x = clamp(x - b.w / 2, A.x0 + 4, A.x1 - b.w - 4); b.y = A.y - b.h; b.face(); for (let i = 0; i < 12; i++) { b.alpha = i / 12; yield; } b.alpha = 1; }
 
 /* ---- 本気モードの必殺技 (体力が半分を切ると使う) ---- */
 const ULT = {
+  *yu(b, A) { // 源泉かけ流し: 湯柱が はしから順に。あいた所へ
+    b.grav = true; b.face(); b.pose = 'crouch'; b.jit = 1; sfx('warn2'); yield* wait(26); b.jit = 0; b.pose = 'cast'; const n = 7, w = (A.x1 - A.x0) / n;
+    for (let r = 0; r < 2; r++) { const d = r ? 1 : 0; for (let i = 0; i < n; i++) gush(A.x0 + w * ((d ? n - 1 - i : i) + .5), w - 14, 46 + i * 19, 20); for (let i = 0; i < 46 + n * 19 + 10; i++) { b.f = (i >> 2) % 2; if (i > 46 && i % 19 === 8) sfx('splash'); yield; } }
+    for (let i = 0; i < 2; i++) { const o = i % 2; for (let q = 0; q < n; q++) if (q % 2 === o) gush(A.x0 + w * (q + .5), w - 12, 58, 22); yield* wait(58); sfx('splash'); G.shake = 6; yield* wait(34); } yield* tired(b, 92);
+  },
+  *kou(b, A) { // 大トリ: 旗あげ 4連発
+    b.call = null; b.face(); b.pose = 'crouch'; b.jit = 1; sfx('fan'); yield* wait(40); b.jit = 0; yield* flagCall(b, A, 4, 52); ring(b.cx, b.cy, 10, 1.5, '#ff5a78', rnd(1)); sfx('zap'); yield* wait(60); yield* tired(b, 96);
+  },
+  *vhs(b, A) { // 一時停止: まわりに とめた弾が 順に とんでくる
+    b.face(); b.pose = 'cast'; b.f = 1; b.jit = 1; sfx('warn2'); yield* wait(24); b.jit = 0;
+    for (let r = 0; r < 2; r++) { const n = 8, X = G.P.cx, Y = A.y - 34; for (let i = 0; i < n; i++) { const a = -Math.PI * i / (n - 1), x = clamp(X + Math.cos(a) * 92, A.x0 + 8, A.x1 - 8), y = clamp(Y + Math.sin(a) * 62, A.top + 8, A.y - 12), go = 50 + ((i * 3 + r) % n) * 15; let v = null; shoot('orb', x, y, 0, 0, { c: '#ffd24a', l: 330, thru: 1, d: 3, up(s) { s.safe = s.t < 26; if (s.t === go) { v = aim(s.x + 5, s.y + 5, 2.9); s.vx = v[0]; s.vy = v[1]; s.c = '#ff7a9a'; sfx('shot'); } if (s.t > go + 90) return false; } }); } sfx('chan'); yield* wait(50 + n * 15 + 24); }
+    b.f = 0; yield* tired(b, 94);
+  },
   *senta(b, A) { // 泡まつり: 泡が輪になって広がる。うてば消える
     b.face(); b.pose = 'crouch'; b.jit = 1; sfx('warn2'); yield* wait(28); b.jit = 0; b.pose = 'idle';
     for (let r = 0; r < 2; r++) { for (let i = 0; i < 7; i++) { const a = -Math.PI * (i + (r ? .5 : 0)) / 6.5, v = 1.25; shoot('orbub', b.cx, b.cy - 4, Math.cos(a) * v, Math.sin(a) * v, { w: 14, h: 14, hp: 1, l: 230, dr(g, p, s, cx, cy) { put(g, FX.bubble(), s.x + 7 - cx, s.y + 7 - cy, false, null, .5, .5); } }); } sfx('blink'); for (let i = 0; i < 46; i++) { b.f = (i >> 1) % 3; yield; } } b.f = 0; yield* tired(b, 74);
